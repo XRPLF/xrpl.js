@@ -7,6 +7,7 @@ import { DEFAULT_DEFINITIONS, XrplDefinitionsBase } from '../enums'
 const HEX_REGEX = /^[a-fA-F0-9]{1,16}$/
 const BASE10_REGEX = /^[0-9]{1,20}$/
 const mask = BigInt(0x00000000ffffffff)
+const MAX_UINT64 = BigInt('0xffffffffffffffff')
 
 const BASE10_AMOUNT_FIELDS = new Set([
   'MaximumAmount',
@@ -18,6 +19,25 @@ const BASE10_AMOUNT_FIELDS = new Set([
 
 function isBase10(fieldName: string): boolean {
   return BASE10_AMOUNT_FIELDS.has(fieldName)
+}
+
+/**
+ * Serialize an integer into 8 big-endian bytes.
+ *
+ * @param val An integer in the range [0, 2^64 - 1]
+ * @returns The 8 byte representation of val
+ * @throws If val is negative or does not fit in 64 bits
+ */
+function bigintToBytes(val: bigint): Uint8Array {
+  if (val < BigInt(0) || val > MAX_UINT64) {
+    throw new Error('value must be an unsigned 64-bit integer')
+  }
+
+  const intBuf = [new Uint8Array(4), new Uint8Array(4)]
+  writeUInt32BE(intBuf[0], Number(val >> BigInt(32)), 0)
+  writeUInt32BE(intBuf[1], Number(val & mask), 0)
+
+  return concat(intBuf)
 }
 
 /**
@@ -42,6 +62,8 @@ class UInt64 extends UInt {
    *
    * @param val A UInt64, hex-string, bigInt, or number
    * @returns A UInt64 object
+   * @throws If val is negative, does not fit in 64 bits, or is not a valid
+   * hex-string (or base 10 string, for base 10 fields)
    */
   // eslint-disable-next-line complexity
   static from<T extends UInt64 | string | bigint | number>(
@@ -55,17 +77,7 @@ class UInt64 extends UInt {
     let buf: Uint8Array = new Uint8Array(UInt64.width)
 
     if (typeof val === 'number' && Number.isInteger(val)) {
-      if (val < 0) {
-        throw new Error('value must be an unsigned integer')
-      }
-
-      const number = BigInt(val)
-
-      const intBuf = [new Uint8Array(4), new Uint8Array(4)]
-      writeUInt32BE(intBuf[0], Number(number >> BigInt(32)), 0)
-      writeUInt32BE(intBuf[1], Number(number & BigInt(mask)), 0)
-
-      return new UInt64(concat(intBuf))
+      return new UInt64(bigintToBytes(BigInt(val)))
     }
 
     if (typeof val === 'string') {
@@ -86,11 +98,7 @@ class UInt64 extends UInt {
     }
 
     if (typeof val === 'bigint') {
-      const intBuf = [new Uint8Array(4), new Uint8Array(4)]
-      writeUInt32BE(intBuf[0], Number(Number(val >> BigInt(32))), 0)
-      writeUInt32BE(intBuf[1], Number(val & BigInt(mask)), 0)
-
-      return new UInt64(concat(intBuf))
+      return new UInt64(bigintToBytes(val))
     }
 
     throw new Error('Cannot construct UInt64 from given value')

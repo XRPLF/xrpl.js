@@ -317,3 +317,46 @@ describe('UInt decimal validation', () => {
     })
   })
 })
+
+describe('UInt64 range validation', () => {
+  it('accepts the minimum and maximum 64-bit values', () => {
+    expect(UInt64.from(BigInt(0)).toJSON()).toBe('0000000000000000')
+    expect(UInt64.from(BigInt('18446744073709551615')).toJSON()).toBe(
+      'FFFFFFFFFFFFFFFF',
+    )
+    expect(UInt64.from(BigInt('4294967296')).toJSON()).toBe('0000000100000000')
+  })
+
+  it('throws on a negative number', () => {
+    expect(() => UInt64.from(-1)).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws on a negative bigint', () => {
+    expect(() => UInt64.from(BigInt(-1))).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws on a bigint larger than 64 bits', () => {
+    expect(() => UInt64.from(BigInt('18446744073709551616'))).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+    expect(() => UInt64.from(BigInt('18446744073709551621'))).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws on a number larger than 64 bits', () => {
+    expect(() => UInt64.from(2 ** 64)).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws when encoding an out of range UInt64 field', () => {
+    expect(() => encode({ ...json, HighNode: 2 ** 64 })).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+})
