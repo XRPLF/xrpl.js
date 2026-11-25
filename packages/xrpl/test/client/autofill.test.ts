@@ -8,6 +8,8 @@ import {
   SponsorshipSet,
   Transaction,
   Batch,
+  VaultCreate,
+  VaultWithdrawalPolicy,
   type LoanSet,
 } from '../../src'
 import { ValidationError } from '../../src/errors'
@@ -578,6 +580,29 @@ describe('client.autofill', function () {
       assert.strictEqual(txResult.Fee, '2000000')
     })
 
+    it('should autofill the network Fee of a VaultCreate transaction', async function () {
+      const tx: VaultCreate = {
+        Account: 'rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn',
+        TransactionType: 'VaultCreate',
+        Asset: { currency: 'XRP' },
+        WithdrawalPolicy:
+          VaultWithdrawalPolicy.vaultStrategyFirstComeFirstServe,
+      }
+      testContext.mockRippled!.addResponse(
+        'account_info',
+        rippled.account_info.normal,
+      )
+      testContext.mockRippled!.addResponse('ledger', rippled.ledger.normal)
+      testContext.mockRippled!.addResponse(
+        'server_info',
+        rippled.server_info.normal,
+      )
+
+      const txResult = await testContext.client.autofill(tx)
+
+      assert.strictEqual(txResult.Fee, '12')
+    })
+
     it('should autofill Fee of an EscrowFinish transaction with signersCount', async function () {
       const tx: EscrowFinish = {
         Account: 'rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn',
@@ -786,6 +811,48 @@ describe('client.autofill', function () {
     const txResult = await testContext.client.autofill(tx)
     assert.strictEqual(txResult.RawTransactions[0].RawTransaction.Sequence, 24)
     assert.strictEqual(txResult.RawTransactions[1].RawTransaction.Sequence, 23)
+  })
+
+  it('should convert Batch inner transaction flags given as an object', async function () {
+    const sender = 'rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf'
+    const tx: Batch = {
+      TransactionType: 'Batch',
+      Account: sender,
+      RawTransactions: [
+        {
+          RawTransaction: {
+            TransactionType: 'DepositPreauth',
+            Flags: { tfInnerBatchTxn: true },
+            Account: sender,
+            Authorize: 'rpZc4mVfWUif9CRoHRKKcmhu1nx2xktxBo',
+          },
+        },
+        {
+          RawTransaction: {
+            TransactionType: 'DepositPreauth',
+            Flags: 0x40000000,
+            Account: sender,
+            Authorize: 'rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn',
+          },
+        },
+      ],
+      Fee,
+      Sequence,
+      LastLedgerSequence,
+    }
+    testContext.mockRippled!.addResponse('account_info', {
+      status: 'success',
+      type: 'response',
+      result: {
+        account_data: {
+          Sequence: 23,
+        },
+      },
+    })
+    const txResult = await testContext.client.autofill(tx)
+    txResult.RawTransactions.forEach((rawTxOuter) => {
+      assert.strictEqual(rawTxOuter.RawTransaction.Flags, 0x40000000)
+    })
   })
 
   it('should autofill LoanSet transaction', async function () {
