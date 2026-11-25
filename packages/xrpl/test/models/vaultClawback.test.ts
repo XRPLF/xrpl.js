@@ -65,4 +65,12 @@ describe('VaultClawback', function () {
       'VaultClawback: invalid field Amount, expected a valid non-XRP Amount',
     )
   })
+
+  it(`throws w/ non-hex VaultID`, function () {
+    tx.VaultID = 'not hex'
+    assertInvalid(
+      tx,
+      'VaultClawback: invalid field VaultID, expected a valid hex string',
+    )
+  })
 })

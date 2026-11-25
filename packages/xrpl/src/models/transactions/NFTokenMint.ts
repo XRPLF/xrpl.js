@@ -7,7 +7,7 @@ import {
   GlobalFlagsInterface,
   isAccount,
   isNumber,
-  isHexString,
+  isHexStringOrEmpty,
   isAmount,
   validateBaseTransaction,
   validateOptionalField,
@@ -157,7 +157,7 @@ export function validateNFTokenMint(tx: Record<string, unknown>): void {
     'TransferFee',
     isNumberWithBounds(0, MAX_TRANSFER_FEE),
   )
-  validateOptionalField(tx, 'URI', isHexString)
+  validateOptionalField(tx, 'URI', isHexStringOrEmpty)
 
   if (tx.Account === tx.Issuer) {
     throw new ValidationError(

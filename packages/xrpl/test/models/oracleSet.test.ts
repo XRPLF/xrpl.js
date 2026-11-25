@@ -12,6 +12,7 @@ const assertInvalid = (tx: any, message: string): void =>
  *
  * Providing runtime verification testing for each specific transaction type.
  */
+// eslint-disable-next-line max-statements -- many validation cases
 describe('OracleSet', function () {
   let tx: any
 
@@ -196,5 +197,29 @@ describe('OracleSet', function () {
     const errorMessage =
       'OracleSet: invalid field PriceDataSeries[0].Scale, expected a valid number'
     assertInvalid(tx, errorMessage)
+  })
+
+  it(`throws w/ non-hex Provider`, function () {
+    tx.Provider = 'not hex'
+    assertInvalid(
+      tx,
+      'OracleSet: invalid field Provider, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex URI`, function () {
+    tx.URI = 'not hex'
+    assertInvalid(
+      tx,
+      'OracleSet: invalid field URI, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex AssetClass`, function () {
+    tx.AssetClass = 'not hex'
+    assertInvalid(
+      tx,
+      'OracleSet: invalid field AssetClass, expected a valid hex string',
+    )
   })
 })

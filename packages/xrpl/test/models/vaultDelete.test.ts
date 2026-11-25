@@ -73,4 +73,12 @@ describe('VaultDelete', function () {
       'VaultDelete: invalid field MemoData, expected a valid string',
     )
   })
+
+  it(`throws w/ non-hex VaultID`, function () {
+    tx.VaultID = 'not hex'
+    assertInvalid(
+      tx,
+      'VaultDelete: invalid field VaultID, expected a valid hex string',
+    )
+  })
 })

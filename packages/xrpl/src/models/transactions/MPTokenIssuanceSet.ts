@@ -17,6 +17,7 @@ import {
   isAccount,
   GlobalFlagsInterface,
   isHexString,
+  isHexStringOrEmpty,
   isNumber,
   isDomainID,
   isHexWithByteLength,
@@ -206,7 +207,7 @@ export function validateMPTokenIssuanceSet(tx: Record<string, unknown>): void {
       'MPTokenIssuanceSet: AuditorEncryptionKey requires IssuerEncryptionKey',
     )
   }
-  validateOptionalField(tx, 'MPTokenMetadata', isHexString)
+  validateOptionalField(tx, 'MPTokenMetadata', isHexStringOrEmpty)
   validateOptionalField(tx, 'TransferFee', isNumber)
   validateOptionalField(tx, 'ImmutableFlags', isNumber)
   validateOptionalField(tx, 'DomainID', isDomainID)

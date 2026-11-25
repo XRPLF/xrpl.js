@@ -5,7 +5,7 @@ import {
   BaseTransaction,
   GlobalFlagsInterface,
   isAccount,
-  isHexString,
+  isHexStringOrEmpty,
   isNumber,
   isNumberWithBounds,
   validateBaseTransaction,
@@ -171,6 +171,13 @@ export interface AccountSet extends BaseTransaction {
 const MIN_TICK_SIZE = 3
 const MAX_TICK_SIZE = 15
 
+const isTickSizeInRange = isNumberWithBounds(MIN_TICK_SIZE, MAX_TICK_SIZE)
+
+// 0 disables the tick size.
+function isTickSize(inp: unknown): inp is number {
+  return inp === 0 || isTickSizeInRange(inp)
+}
+
 /**
  * Verify the form and type of an AccountSet at runtime.
  *
@@ -193,9 +200,9 @@ export function validateAccountSet(tx: Record<string, unknown>): void {
     }
   }
 
-  validateOptionalField(tx, 'Domain', isHexString)
-  validateOptionalField(tx, 'EmailHash', isHexString)
-  validateOptionalField(tx, 'MessageKey', isHexString)
+  validateOptionalField(tx, 'Domain', isHexStringOrEmpty)
+  validateOptionalField(tx, 'EmailHash', isHexStringOrEmpty)
+  validateOptionalField(tx, 'MessageKey', isHexStringOrEmpty)
 
   if (tx.SetFlag !== undefined) {
     if (typeof tx.SetFlag !== 'number') {
@@ -210,9 +217,5 @@ export function validateAccountSet(tx: Record<string, unknown>): void {
 
   validateOptionalField(tx, 'TransferRate', isNumber)
 
-  validateOptionalField(
-    tx,
-    'TickSize',
-    isNumberWithBounds(MIN_TICK_SIZE, MAX_TICK_SIZE),
-  )
+  validateOptionalField(tx, 'TickSize', isTickSize)
 }

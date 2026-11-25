@@ -13,7 +13,8 @@ import {
   validateOptionalField,
   isString,
   isNumber,
-  isHexString,
+  isNumberWithBounds,
+  isHexStringOrEmpty,
   isDomainID,
 } from './common'
 import type { TransactionMetadataBase } from './metadata'
@@ -21,6 +22,8 @@ import type { TransactionMetadataBase } from './metadata'
 // 2^63 - 1
 const MAX_AMT = '9223372036854775807'
 export const MAX_TRANSFER_FEE = 50000
+// AssetScale is a UInt8.
+const MAX_ASSET_SCALE = 255
 
 /**
  * Transaction Flags for an MPTokenIssuanceCreate Transaction.
@@ -285,9 +288,13 @@ export function validateMPTokenIssuanceCreate(
 ): void {
   validateBaseTransaction(tx)
   validateOptionalField(tx, 'MaximumAmount', isString)
-  validateOptionalField(tx, 'MPTokenMetadata', isHexString)
+  validateOptionalField(tx, 'MPTokenMetadata', isHexStringOrEmpty)
   validateOptionalField(tx, 'TransferFee', isNumber)
-  validateOptionalField(tx, 'AssetScale', isNumber)
+  validateOptionalField(
+    tx,
+    'AssetScale',
+    isNumberWithBounds(0, MAX_ASSET_SCALE),
+  )
   validateOptionalField(tx, 'ImmutableFlags', isNumber)
   validateOptionalField(tx, 'DomainID', isDomainID)
 
@@ -315,7 +322,7 @@ export function validateMPTokenIssuanceCreate(
     }
   }
 
-  if (isHexString(tx.MPTokenMetadata) && tx.MPTokenMetadata === '') {
+  if (tx.MPTokenMetadata === '') {
     throw new ValidationError(
       'MPTokenIssuanceCreate: MPTokenMetadata must not be empty string',
     )
@@ -345,9 +352,7 @@ export function validateMPTokenIssuanceCreate(
   }
 
   if (isNumber(tx.TransferFee)) {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Not necessary
-    const flags = (tx.Flags ?? 0) as
-      number | MPTokenIssuanceCreateFlagsInterface
+    const flags: number | MPTokenIssuanceCreateFlagsInterface = tx.Flags ?? 0
     const isTfMPTCanTransfer =
       typeof flags === 'number'
         ? isFlagEnabled(flags, MPTokenIssuanceCreateFlags.tfMPTCanTransfer)

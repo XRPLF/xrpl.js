@@ -111,6 +111,28 @@ describe('MPTokenIssuanceCreate', function () {
     assertInvalid(invalid, 'MPTokenIssuanceCreate: Invalid MaximumAmount')
   })
 
+  it(`throws w/ negative AssetScale`, function () {
+    const invalid = {
+      TransactionType: 'MPTokenIssuanceCreate',
+      Account: 'rWYkbWkCeg8dP6rXALnjgZSjjLyih5NXm',
+      AssetScale: -1,
+    } as any
+
+    assertInvalid(
+      invalid,
+      'MPTokenIssuanceCreate: invalid field AssetScale, expected a valid number',
+    )
+  })
+
+  it(`verifies valid MPTokenIssuanceCreate w/ TransferFee 0 and no tfMPTCanTransfer`, function () {
+    // rippled requires tfMPTCanTransfer only for a non-zero TransferFee.
+    assertValid({
+      TransactionType: 'MPTokenIssuanceCreate',
+      Account: 'rWYkbWkCeg8dP6rXALnjgZSjjLyih5NXm',
+      TransferFee: 0,
+    } as any)
+  })
+
   it(`throws w/ Invalid TransferFee`, function () {
     let invalid = {
       TransactionType: 'MPTokenIssuanceCreate',

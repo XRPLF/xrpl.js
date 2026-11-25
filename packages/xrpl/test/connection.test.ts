@@ -709,7 +709,7 @@ describe('Connection', function () {
   it(
     'Cannot connect because no server',
     async () => {
-      const connection = new Connection(undefined as unknown as string)
+      const connection = new Connection(undefined)
       return connection
         .connect()
         .then(() => {
@@ -851,6 +851,32 @@ describe('Connection', function () {
       )
 
       await errorPromise
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'handles malformed UTF-8 text websocket messages',
+    async () => {
+      clientContext.mockRippled!.addResponse('server_info', (request) => ({
+        payload: Buffer.from([
+          ...Buffer.from(
+            `{"type":"response","status":"success","id":${JSON.stringify(request.id)},"result":{"message":"`,
+          ),
+          0xff,
+          ...Buffer.from('"}}'),
+        ]),
+        binary: false,
+      }))
+
+      const response = await clientContext.client.request({
+        command: 'server_info',
+      })
+
+      assert.strictEqual(
+        (response.result as unknown as { message: string }).message,
+        '�',
+      )
     },
     TIMEOUT,
   )

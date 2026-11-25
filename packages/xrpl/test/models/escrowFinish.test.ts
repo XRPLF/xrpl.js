@@ -63,6 +63,16 @@ describe('EscrowFinish', function () {
     )
   })
 
+  it(`throws w/ a signed or exponent OfferSequence string`, function () {
+    for (const offerSequence of ['-7', '7e1', '0x7', ' 7']) {
+      escrow.OfferSequence = offerSequence
+      assertInvalid(
+        escrow,
+        'EscrowFinish: invalid field OfferSequence, expected a valid number',
+      )
+    }
+  })
+
   it(`throws w/ invalid Condition`, function () {
     escrow.Condition = 10
 
@@ -139,5 +149,21 @@ describe('EscrowFinish', function () {
       'EscrowFinish: CredentialIDs cannot contain duplicate elements'
 
     assertInvalid(escrow, errorMessage)
+  })
+
+  it(`throws w/ non-hex Condition`, function () {
+    escrow.Condition = 'not hex'
+    assertInvalid(
+      escrow,
+      'EscrowFinish: invalid field Condition, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex Fulfillment`, function () {
+    escrow.Fulfillment = 'not hex'
+    assertInvalid(
+      escrow,
+      'EscrowFinish: invalid field Fulfillment, expected a valid hex string',
+    )
   })
 })

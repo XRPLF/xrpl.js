@@ -118,4 +118,12 @@ describe('PaymentChannelCreate', function () {
       'PaymentChannelCreate: invalid field CancelAfter, expected a valid number',
     )
   })
+
+  it(`throws w/ non-hex PublicKey`, function () {
+    channel.PublicKey = 'not hex'
+    assertInvalid(
+      channel,
+      'PaymentChannelCreate: invalid field PublicKey, expected a valid hex string',
+    )
+  })
 })

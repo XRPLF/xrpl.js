@@ -61,4 +61,14 @@ describe('EscrowCancel', function () {
       'EscrowCancel: invalid field OfferSequence, expected a valid number',
     )
   })
+
+  it(`throws w/ a signed or exponent OfferSequence string`, function () {
+    for (const offerSequence of ['-7', '7e1', '0x7', ' 7']) {
+      cancel.OfferSequence = offerSequence
+      assertInvalid(
+        cancel,
+        'EscrowCancel: invalid field OfferSequence, expected a valid number',
+      )
+    }
+  })
 })

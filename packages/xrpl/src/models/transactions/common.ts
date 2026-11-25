@@ -234,26 +234,44 @@ export function isHexString(str: unknown): str is string {
 }
 
 /**
- * Verify the form and type of a number at runtime. Includes
- * numbers in the form of strings (e.g. `"7"`).
+ * Verify the form and type of a hex string at runtime, allowing an empty
+ * string. Some fields (for example `Domain`) use an empty string to clear a
+ * value, and `SigningPubKey` is empty on multi-signed transactions.
+ *
+ * @param str - The object to check the form and type of.
+ * @returns Whether the value is a hex string or an empty string.
+ */
+export function isHexStringOrEmpty(str: unknown): str is string {
+  return str === '' || isHexString(str)
+}
+
+/**
+ * Verify the form and type of a number at runtime.
  *
  * @param num - The object to check the form and type of.
  * @returns Whether the number is properly formed.
  */
 export function isNumber(num: unknown): num is number {
+  return typeof num === 'number' && Number.isInteger(num)
+}
+
+/**
+ * Verify the form and type of a number, or a string of decimal digits (for
+ * example `"7"`), at runtime. The binary codec parses such strings with
+ * `parseInt`, so signs, exponents, and hex prefixes are rejected.
+ *
+ * @param num - The object to check the form and type of.
+ * @returns Whether the value is an integer or a decimal digit string.
+ */
+export function isNumberOrNumericString(num: unknown): num is number | string {
   return (
-    (typeof num === 'number' && Number.isInteger(num)) ||
-    (typeof num === 'string' &&
-      num.trim() !== '' &&
-      !Number.isNaN(Number(num)) &&
-      Number.isInteger(Number(num)))
+    isNumber(num) || (typeof num === 'string' && INTEGER_SANITY_CHECK.test(num))
   )
 }
 
 /**
  * Verify the form and type of a number at runtime, and ensures that the
- * number is within the provided bounds. Includes numbers in the form of
- * strings (e.g. `"7"`).
+ * number is within the provided bounds.
  *
  * @param lower The lower bound (inclusive).
  * @param upper The upper bound (inclusive).
@@ -265,7 +283,7 @@ export function isNumberWithBounds(
 ): (num: unknown) => num is number {
   // eslint-disable-next-line func-style -- returning a function
   const isNumberWithBoundsInternal = (num: unknown): num is number =>
-    isNumber(num) && Number(num) >= lower && Number(num) <= upper
+    isNumber(num) && num >= lower && num <= upper
   return isNumberWithBoundsInternal
 }
 
@@ -367,7 +385,7 @@ export function isMPTCurrency(input: unknown): input is MPTCurrency {
  * @returns Whether the IssuedCurrencyAmount is properly formed.
  */
 export function isXRPAmount(input: unknown): input is XRPAmount {
-  return isString(input) && isNumber(input)
+  return isString(input) && INTEGER_SANITY_CHECK.test(input)
 }
 
 /**
@@ -546,8 +564,11 @@ const invalidMessagesMap: Record<string, string> = {
   isRecord: 'Record',
   isString: 'string',
   isHexString: 'hex string',
+  isHexStringOrEmpty: 'hex string',
   isNumber: 'number',
+  isNumberOrNumericString: 'number',
   isNumberWithBoundsInternal: 'number',
+  isTickSize: 'number',
   isArray: 'array',
   isIssuedCurrencyAmount: 'IOU Amount',
   isCurrencyString: 'currency string',
@@ -1131,9 +1152,9 @@ export function validateBaseTransaction(
   }
 
   validateOptionalField(common, 'SourceTag', isNumber)
-  validateOptionalField(common, 'SigningPubKey', isHexString)
+  validateOptionalField(common, 'SigningPubKey', isHexStringOrEmpty)
   validateOptionalField(common, 'TicketSequence', isNumber)
-  validateOptionalField(common, 'TxnSignature', isHexString)
+  validateOptionalField(common, 'TxnSignature', isHexStringOrEmpty)
   validateOptionalField(common, 'NetworkID', isNumber)
 
   validateOptionalField(common, 'Delegate', isAccount)
@@ -1179,7 +1200,7 @@ export function parseAmountValue(amount: unknown): number {
 export function validateCredentialType<
   T extends BaseTransaction & Record<string, unknown>,
 >(tx: T): void {
-  validateRequiredField(tx, 'CredentialType', isHexString)
+  validateRequiredField(tx, 'CredentialType', isHexStringOrEmpty)
 
   if (tx.CredentialType.length === 0) {
     throw new ValidationError(
@@ -1241,8 +1262,8 @@ export function validateCredentialsList(
       )
     }
   })
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- checked above
-  if (containsDuplicates(credentials as string[] | AuthorizeCredential[])) {
+
+  if (containsDuplicates(credentials)) {
     throw new ValidationError(
       `${transactionType}: ${fieldName} cannot contain duplicate elements`,
     )

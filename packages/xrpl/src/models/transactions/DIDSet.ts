@@ -2,7 +2,7 @@ import { ValidationError } from '../../errors'
 
 import {
   BaseTransaction,
-  isHexString,
+  isHexStringOrEmpty,
   validateBaseTransaction,
   validateOptionalField,
 } from './common'
@@ -31,11 +31,11 @@ export interface DIDSet extends BaseTransaction {
 export function validateDIDSet(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
-  validateOptionalField(tx, 'Data', isHexString)
+  validateOptionalField(tx, 'Data', isHexStringOrEmpty)
 
-  validateOptionalField(tx, 'DIDDocument', isHexString)
+  validateOptionalField(tx, 'DIDDocument', isHexStringOrEmpty)
 
-  validateOptionalField(tx, 'URI', isHexString)
+  validateOptionalField(tx, 'URI', isHexStringOrEmpty)
 
   if (
     tx.Data === undefined &&

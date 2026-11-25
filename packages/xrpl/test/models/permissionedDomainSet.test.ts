@@ -92,4 +92,12 @@ describe('PermissionedDomainSet', function () {
       'PermissionedDomainSet: Invalid AcceptedCredentials format',
     )
   })
+
+  it(`throws w/ non-hex DomainID`, function () {
+    tx.DomainID = 'not hex'
+    assertInvalid(
+      tx,
+      'PermissionedDomainSet: invalid field DomainID, expected a valid hex string',
+    )
+  })
 })

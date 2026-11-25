@@ -82,4 +82,12 @@ describe('VaultWithdraw', function () {
       'VaultWithdraw: CredentialIDs cannot contain duplicate elements',
     )
   })
+
+  it(`throws w/ non-hex VaultID`, function () {
+    tx.VaultID = 'not hex'
+    assertInvalid(
+      tx,
+      'VaultWithdraw: invalid field VaultID, expected a valid hex string',
+    )
+  })
 })

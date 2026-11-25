@@ -92,4 +92,28 @@ describe('PaymentChannelClaim', function () {
       'PaymentChannelClaim: invalid field PublicKey, expected a valid hex string',
     )
   })
+
+  it(`throws w/ non-hex Channel`, function () {
+    channel.Channel = 'not hex'
+    assertInvalid(
+      channel,
+      'PaymentChannelClaim: invalid field Channel, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex Signature`, function () {
+    channel.Signature = 'not hex'
+    assertInvalid(
+      channel,
+      'PaymentChannelClaim: invalid field Signature, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex PublicKey`, function () {
+    channel.PublicKey = 'not hex'
+    assertInvalid(
+      channel,
+      'PaymentChannelClaim: invalid field PublicKey, expected a valid hex string',
+    )
+  })
 })

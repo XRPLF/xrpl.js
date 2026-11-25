@@ -51,4 +51,12 @@ describe('VaultDeposit', function () {
       'VaultDeposit: invalid field Amount, expected a valid Amount',
     )
   })
+
+  it(`throws w/ non-hex VaultID`, function () {
+    tx.VaultID = 'not hex'
+    assertInvalid(
+      tx,
+      'VaultDeposit: invalid field VaultID, expected a valid hex string',
+    )
+  })
 })

@@ -2,7 +2,7 @@ import {
   Account,
   BaseTransaction,
   isAccount,
-  isNumber,
+  isNumberOrNumericString,
   validateBaseTransaction,
   validateCredentialsList,
   validateOptionalField,
@@ -59,7 +59,7 @@ export function validateEscrowFinish(tx: Record<string, unknown>): void {
     MAX_AUTHORIZED_CREDENTIALS,
   )
 
-  validateRequiredField(tx, 'OfferSequence', isNumber)
+  validateRequiredField(tx, 'OfferSequence', isNumberOrNumericString)
   validateOptionalField(tx, 'Condition', isHexString)
   validateOptionalField(tx, 'Fulfillment', isHexString)
 }

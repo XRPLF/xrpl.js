@@ -94,7 +94,7 @@ function validateAuthAccounts(
   authAccounts.forEach((authAccount, index) => {
     if (!isRecord(authAccount)) {
       throw new ValidationError(
-        `AMMBid: invalid field AuthAccounts[0], expected a valid Record`,
+        `AMMBid: invalid field AuthAccounts[${index}], expected a valid Record`,
       )
     }
     const paramName = `AuthAccounts[${index}].AuthAccount`

@@ -8,6 +8,7 @@ import {
   Account,
   validateRequiredField,
   isHexString,
+  isHexStringOrEmpty,
 } from './common'
 
 /**
@@ -53,7 +54,7 @@ export function validateNFTokenModify(tx: Record<string, unknown>): void {
 
   validateRequiredField(tx, 'NFTokenID', isHexString)
   validateOptionalField(tx, 'Owner', isAccount)
-  validateOptionalField(tx, 'URI', isHexString)
+  validateOptionalField(tx, 'URI', isHexStringOrEmpty)
 
   if (tx.URI !== undefined && typeof tx.URI === 'string') {
     if (tx.URI === '') {

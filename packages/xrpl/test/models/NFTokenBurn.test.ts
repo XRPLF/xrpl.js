@@ -38,4 +38,33 @@ describe('NFTokenBurn', function () {
 
     assertInvalid(invalid, 'NFTokenBurn: missing field NFTokenID')
   })
+
+  it(`throws w/ non-hex NFTokenID`, function () {
+    const validNFTokenBurn = {
+      TransactionType: 'NFTokenBurn',
+      NFTokenID: TOKEN_ID,
+      Account: 'rWYkbWkCeg8dP6rXALnjgZSjjLyih5NXm',
+      Fee: '5000000',
+      Sequence: 2470665,
+      Flags: 2147483648,
+    } as any
+    validNFTokenBurn.NFTokenID = 'not hex'
+    assertInvalid(
+      validNFTokenBurn,
+      'NFTokenBurn: invalid field NFTokenID, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ empty NFTokenID`, function () {
+    const invalid = {
+      TransactionType: 'NFTokenBurn',
+      NFTokenID: '',
+      Account: 'rWYkbWkCeg8dP6rXALnjgZSjjLyih5NXm',
+    } as any
+
+    assertInvalid(
+      invalid,
+      'NFTokenBurn: invalid field NFTokenID, expected a valid hex string',
+    )
+  })
 })

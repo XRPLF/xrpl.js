@@ -2,7 +2,7 @@ import {
   Account,
   BaseTransaction,
   isAccount,
-  isNumber,
+  isNumberOrNumericString,
   validateBaseTransaction,
   validateRequiredField,
 } from './common'
@@ -33,5 +33,5 @@ export function validateEscrowCancel(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
   validateRequiredField(tx, 'Owner', isAccount)
-  validateRequiredField(tx, 'OfferSequence', isNumber)
+  validateRequiredField(tx, 'OfferSequence', isNumberOrNumericString)
 }

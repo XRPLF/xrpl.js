@@ -154,12 +154,12 @@ export function validateNFTokenCreateOffer(tx: Record<string, unknown>): void {
   validateOptionalField(tx, 'Expiration', isNumber)
   validateOptionalField(tx, 'Destination', isAccount)
 
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- checked in BaseTransaction
-  const flags = (tx.Flags ?? 0) as number | Record<string, unknown>
+  // checked in BaseTransaction
+  const flags: number | NFTokenCreateOfferFlagsInterface = tx.Flags ?? 0
   const isTfSellNFToken =
     typeof flags === 'number'
       ? isFlagEnabled(flags, NFTokenCreateOfferFlags.tfSellNFToken)
-      : flags.tfSellNFToken === true
+      : (flags.tfSellNFToken ?? false)
 
   if (isTfSellNFToken) {
     validateNFTokenSellOfferCases(tx)

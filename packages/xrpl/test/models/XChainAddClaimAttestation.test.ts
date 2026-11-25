@@ -204,4 +204,20 @@ describe('XChainAddClaimAttestation', function () {
       'XChainAddClaimAttestation: invalid field XChainClaimID, expected a valid number or hex string',
     )
   })
+
+  it(`throws w/ non-hex PublicKey`, function () {
+    tx.PublicKey = 'not hex'
+    assertInvalid(
+      tx,
+      'XChainAddClaimAttestation: invalid field PublicKey, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex Signature`, function () {
+    tx.Signature = 'not hex'
+    assertInvalid(
+      tx,
+      'XChainAddClaimAttestation: invalid field Signature, expected a valid hex string',
+    )
+  })
 })

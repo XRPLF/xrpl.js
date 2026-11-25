@@ -128,6 +128,14 @@ describe('AMMBid', function () {
     assertInvalid(bid, errorMessage)
   })
 
+  it(`throws w/ a non-object AuthAccounts entry, naming its index`, function () {
+    bid.AuthAccounts[2] = 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh'
+    assertInvalid(
+      bid,
+      'AMMBid: invalid field AuthAccounts[2], expected a valid Record',
+    )
+  })
+
   it(`throws w/ invalid AuthAccounts when AuthAccount is undefined`, function () {
     bid.AuthAccounts[0] = {
       AuthAccount: undefined,

@@ -88,11 +88,53 @@ describe('AccountSet', function () {
     )
   })
 
+  it(`verifies valid AccountSet w/ TickSize 0`, function () {
+    tx.TickSize = 0
+    assertValid(tx)
+  })
+
+  it(`throws w/ string TickSize`, function () {
+    tx.TickSize = '5'
+    assertInvalid(
+      tx,
+      'AccountSet: invalid field TickSize, expected a valid number',
+    )
+  })
+
+  it(`verifies valid AccountSet w/ empty Domain`, function () {
+    tx.Domain = ''
+    assertValid(tx)
+  })
+
   it(`throws w/ invalid NFTokenMinter`, function () {
     tx.NFTokenMinter = ''
     assertInvalid(
       tx,
       'AccountSet: invalid field NFTokenMinter, expected a valid account address',
+    )
+  })
+
+  it(`throws w/ non-hex Domain`, function () {
+    tx.Domain = 'not hex'
+    assertInvalid(
+      tx,
+      'AccountSet: invalid field Domain, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex EmailHash`, function () {
+    tx.EmailHash = 'not hex'
+    assertInvalid(
+      tx,
+      'AccountSet: invalid field EmailHash, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex MessageKey`, function () {
+    tx.MessageKey = 'not hex'
+    assertInvalid(
+      tx,
+      'AccountSet: invalid field MessageKey, expected a valid hex string',
     )
   })
 })

@@ -73,4 +73,12 @@ describe('PaymentChannelFund', function () {
       'PaymentChannelFund: invalid field Expiration, expected a valid number',
     )
   })
+
+  it(`throws w/ non-hex Channel`, function () {
+    channel.Channel = 'not hex'
+    assertInvalid(
+      channel,
+      'PaymentChannelFund: invalid field Channel, expected a valid hex string',
+    )
+  })
 })

@@ -166,6 +166,15 @@ describe('Payment', function () {
     )
   })
 
+  it(`throws when DestinationTag is a numeric string`, function () {
+    // The binary codec parses '1e3' as 1, so a string must not pass as a number.
+    payment.DestinationTag = '1e3'
+    assertInvalid(
+      payment,
+      'Payment: invalid field DestinationTag, expected a valid number',
+    )
+  })
+
   it(`throws when InvoiceID is not a string`, function () {
     payment.InvoiceID = 19832
     assertInvalid(
@@ -286,5 +295,13 @@ describe('Payment', function () {
     const errorMessage =
       'Payment: CredentialIDs cannot contain duplicate elements'
     assertInvalid(payment, errorMessage)
+  })
+
+  it(`throws w/ non-hex InvoiceID`, function () {
+    payment.InvoiceID = 'not hex'
+    assertInvalid(
+      payment,
+      'Payment: invalid field InvoiceID, expected a valid hex string',
+    )
   })
 })

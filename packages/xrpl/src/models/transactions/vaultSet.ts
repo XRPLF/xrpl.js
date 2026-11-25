@@ -9,6 +9,7 @@ import {
   XRPLNumber,
   isXRPLNumber,
   isHexString,
+  isHexStringOrEmpty,
 } from './common'
 
 /**
@@ -51,7 +52,7 @@ export function validateVaultSet(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
   validateRequiredField(tx, 'VaultID', isHexString)
-  validateOptionalField(tx, 'Data', isHexString)
+  validateOptionalField(tx, 'Data', isHexStringOrEmpty)
   validateOptionalField(tx, 'AssetsMaximum', isXRPLNumber)
   validateOptionalField(tx, 'DomainID', isHexString)
 

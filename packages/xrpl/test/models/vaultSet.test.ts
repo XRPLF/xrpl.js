@@ -76,4 +76,20 @@ describe('VaultSet', function () {
       'VaultSet: invalid field DomainID, expected a valid hex string',
     )
   })
+
+  it(`throws w/ non-hex VaultID`, function () {
+    tx.VaultID = 'not hex'
+    assertInvalid(
+      tx,
+      'VaultSet: invalid field VaultID, expected a valid hex string',
+    )
+  })
+
+  it(`throws w/ non-hex DomainID`, function () {
+    tx.DomainID = 'not hex'
+    assertInvalid(
+      tx,
+      'VaultSet: invalid field DomainID, expected a valid hex string',
+    )
+  })
 })

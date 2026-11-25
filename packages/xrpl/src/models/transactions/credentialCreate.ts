@@ -3,7 +3,7 @@ import { ValidationError } from '../../errors'
 import {
   BaseTransaction,
   isAccount,
-  isHexString,
+  isHexStringOrEmpty,
   isNumber,
   validateBaseTransaction,
   validateCredentialType,
@@ -54,7 +54,7 @@ export function validateCredentialCreate(tx: Record<string, unknown>): void {
 
   validateOptionalField(tx, 'Expiration', isNumber)
 
-  validateOptionalField(tx, 'URI', isHexString)
+  validateOptionalField(tx, 'URI', isHexStringOrEmpty)
 
   const uriLength = tx.URI?.length
   if (uriLength !== undefined) {
