@@ -35,6 +35,7 @@ jobs:
       dist_tag: ${{ steps.validate_inputs.outputs.dist_tag }}
       release_branch: ${{ steps.validate_inputs.outputs.release_branch }}
       is_beta: ${{ steps.validate_inputs.outputs.is_beta }}
+      skip_sec_review: ${{ steps.get_version.outputs.skip_sec_review }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -147,13 +148,18 @@ jobs:
             exit 1
           fi
 
-          # Betas skip the sec team review, so they must not publish a version
-          # that an ordinary semver range (e.g. ^4.0.0) could resolve to.
-          if [[ "${IS_BETA:-false}" == "true" ]] && ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
-            echo "With a non-'latest' npmjs_dist_tag, version must be a prerelease of the form x.y.z-<prerelease> (e.g. 4.5.0-beta.1). Found '$VERSION'." >&2
-            exit 1
+          # The sec team review is skipped only for a prerelease version published
+          # under a non-'latest' dist-tag. A plain x.y.z version under such a tag
+          # (e.g. a backport to an older major) still goes through the sec team
+          # review, because ordinary semver ranges such as ^4.0.0 resolve to it.
+          SKIP_SEC_REVIEW="false"
+          if [[ "${IS_BETA:-false}" == "true" && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
+            SKIP_SEC_REVIEW="true"
           fi
-          echo "package_version=$VERSION" >> "$GITHUB_OUTPUT"
+          {
+            echo "package_version=$VERSION"
+            echo "skip_sec_review=$SKIP_SEC_REVIEW"
+          } >> "$GITHUB_OUTPUT"
 
   run_faucet_test:
     name: Run faucet tests ${{ needs.get_version.outputs.package_version }}
@@ -597,11 +603,11 @@ jobs:
       - name: Awaiting approval
         run: echo "Awaiting Dev team approval"
 
-  # Stable releases only. A beta release needs the dev team approval alone, so
-  # the sec team is not asked to review it.
+  # Skipped for a beta prerelease (see `skip_sec_review`), which needs the dev
+  # team approval alone. Every other release asks the sec team to review.
   ask_for_sec_team_review:
     runs-on: ubuntu-latest
-    if: ${{ always() && needs.get_version.outputs.is_beta != 'true' && needs.first_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
+    if: ${{ always() && needs.get_version.outputs.skip_sec_review != 'true' && needs.first_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
     needs:
       [
         get_version,
@@ -642,13 +648,13 @@ jobs:
       id-token: write
       contents: write
       pull-requests: read
-    # Both release types need the dev team approval. A stable release also needs
-    # the sec team review request to have gone out; a beta release skips it.
+    # Every release needs the dev team approval. It also needs the sec team
+    # review request to have gone out, unless the sec team review is skipped.
     if: >-
       ${{ always() &&
         needs.first_review.result == 'success' &&
         (needs.ask_for_sec_team_review.result == 'success' ||
-          (needs.get_version.outputs.is_beta == 'true' && needs.ask_for_sec_team_review.result == 'skipped')) &&
+          (needs.get_version.outputs.skip_sec_review == 'true' && needs.ask_for_sec_team_review.result == 'skipped')) &&
         needs.run_tests.result == 'success' &&
         (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
     needs:
@@ -667,9 +673,10 @@ jobs:
       PKG_VERSION: "${{ needs.get_version.outputs.package_version }}"
       PKG_NAME: "${{ github.event.inputs.package_name }}"
     # `official-release` requires a sec team approval. `beta-release` must have no
-    # required reviewers, so a beta publishes right after the dev team approval.
+    # required reviewers, so a beta prerelease publishes right after the dev team
+    # approval.
     environment:
-      name: ${{ needs.get_version.outputs.is_beta == 'true' && 'beta-release' || 'official-release' }}
+      name: ${{ needs.get_version.outputs.skip_sec_review == 'true' && 'beta-release' || 'official-release' }}
       url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Prevent second attempt
