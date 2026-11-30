@@ -50,7 +50,7 @@ export default async function getFeeXrp(
  *
  * @param client - The Client used to connect to the ledger.
  * @param txBlob - The transaction blob to simulate.
- * @returns The estimated gas as a string.
+ * @returns The estimated gas.
  */
 export async function getGasEstimate(
   client: Client,
@@ -62,7 +62,7 @@ export async function getGasEstimate(
   })
 
   if (response.result.engine_result !== 'tesSUCCESS') {
-    throw new Error(response.result.engine_result_message)
+    throw new XrplError(response.result.engine_result_message)
   }
 
   if (typeof response.result.meta !== 'object') {
