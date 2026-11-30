@@ -12,6 +12,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
   - Add results with `.plus()`. In JavaScript, `dropsToXrp(a) + dropsToXrp(b)` now joins the two values as strings (`'1' + '2'` is `'12'`); TypeScript rejects it.
   - Compare results with `.lt()`, `.gt()`, `.isEqualTo()` or `.isZero()`. `<` and `>` between two results compare them as strings, so `dropsToXrp('9000000') < dropsToXrp('10000000')` is `false`, and `===` is always `false` for two results. TypeScript does not catch either.
 * Drop support for Node.js 20, which reached end-of-life on April 30, 2026. `xrpl` now requires Node.js 22.12.0 or later.
+* `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. If you sign with a regular key, create the wallet with `masterAddress` set to the account's address, for example `Wallet.fromSeed(regularKeySeed, { masterAddress })`. Before, `Wallet.sign` signed for any `Account`, so signing with the wrong wallet only failed when rippled rejected the transaction.
 
 ### Changed
 * Some transaction validation error messages changed.
@@ -31,7 +32,6 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * Flags given as an object, such as `{ tfLoanOverpayment: true }`, now work for `LoanSet`, in `Wallet.sign` without `autofill` first, and on the inner transactions of a `Batch`. Before, these threw an error.
 * Mark the ledger object fields that rippled omits when their value is 0 as optional: `MPToken.MPTAmount`, `LoanBroker.DebtMaximum`, the `AMM` object's `TradingFee` and the `TradingFee` and `DiscountedFee` of its vote and auction slots, and `Loan.PaymentRemaining`, `PrincipalOutstanding`, `TotalValueOutstanding`, `NextPaymentDueDate` and `GracePeriod`. Treat a missing field as 0.
 * Add `DID`, `MPToken`, `NFTokenOffer` and `NFTokenPage` to the `LedgerEntry` union, and so to `AccountObject`, and export the `PermissionedDomain` ledger entry type. `account_objects`, `ledger_entry` and `ledger_data` results of these types could not be narrowed without a cast. These four models now match rippled: `MPToken.Account` and `NFTokenOffer.NFTokenID` are added, and fields rippled can omit are optional.
-* `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. Before, it happily produced a valid-looking `tx_blob` for any `Account`, so `verifySignature`/`wallet.verifyTransaction` would report a forged transaction as authentic even though the signer wasn't authorized for that account.
 
 ## 5.3.0 (2026-09-16)
 
