@@ -31,7 +31,7 @@ class DataType extends SerializedType {
   private innerType: SerializedTypeID
 
   /**
-   * Default bytes for DataType (STI_NOTPRESENT)
+   * Default bytes for DataType (SerializedTypeID.STI_UINT16 / 0x0001)
    */
   static readonly defaultBytes = new Uint8Array([0x00, 0x01])
 
@@ -84,7 +84,7 @@ class DataType extends SerializedType {
     }
 
     if (typeof value === 'number') {
-      return DataType.fromTypeId(value as SerializedTypeID)
+      return DataType.fromTypeId(value)
     }
 
     throw new Error(

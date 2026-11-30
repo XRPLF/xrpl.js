@@ -259,7 +259,7 @@ class STJson extends SerializedType {
 
     if (!nestedObj || !(nestedObj instanceof STJson) || !nestedObj.isObject()) {
       const newNested = STJson.createEmpty(STJson.JsonType.Object)
-      map.set(key, newNested as SerializedType)
+      map.set(key, newNested)
       nestedObj = newNested
     }
 
@@ -340,8 +340,9 @@ class STJson extends SerializedType {
     const array = this.data as (SerializedType | null)[]
     // Auto-resize with nulls if needed
     if (index >= array.length) {
+      const oldLength = array.length
       array.length = index + 1
-      array.fill(null)
+      array.fill(null, oldLength)
     }
     array[index] = value
   }
@@ -363,14 +364,15 @@ class STJson extends SerializedType {
     const array = this.data as (SerializedType | null)[]
     // Auto-resize with nulls if needed
     if (index >= array.length) {
+      const oldLength = array.length
       array.length = index + 1
-      array.fill(null)
+      array.fill(null, oldLength)
     }
 
     let element = array[index]
     if (!element || !(element instanceof STJson) || !element.isObject()) {
       const newElement = STJson.createEmpty(STJson.JsonType.Object)
-      array[index] = newElement as SerializedType
+      array[index] = newElement
       element = newElement
     }
 
@@ -431,7 +433,7 @@ class STJson extends SerializedType {
 
     if (!arrayJson || !(arrayJson instanceof STJson) || !arrayJson.isArray()) {
       const newArray = STJson.createEmpty(STJson.JsonType.Array)
-      map.set(key, newArray as SerializedType)
+      map.set(key, newArray)
       arrayJson = newArray
     }
 
@@ -461,7 +463,7 @@ class STJson extends SerializedType {
 
     if (!arrayJson || !(arrayJson instanceof STJson) || !arrayJson.isArray()) {
       const newArray = STJson.createEmpty(STJson.JsonType.Array)
-      map.set(key, newArray as SerializedType)
+      map.set(key, newArray)
       arrayJson = newArray
     }
 

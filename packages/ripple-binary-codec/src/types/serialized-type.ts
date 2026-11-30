@@ -142,7 +142,9 @@ class SerializedType {
   }
 
   getSType(): SerializedTypeID {
-    return this.getSType()
+    throw new Error(
+      `${this.constructor.name}.getSType() must be implemented by subclasses`,
+    )
   }
 }
 
