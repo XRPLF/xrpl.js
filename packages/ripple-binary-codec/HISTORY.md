@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.11.1 (2026-12-02)
+
 ### Fixed
 * `Amount` now throws for MPT values above `2^63 - 1` instead of encoding a truncated value (#3368).
 * `UInt64.from` now throws when given a `bigint` that is negative, or a `bigint` or `number` that does not fit in 64 bits, instead of truncating it.
