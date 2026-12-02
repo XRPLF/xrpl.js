@@ -76,7 +76,12 @@ export function validateDelegateSet(tx: Record<string, unknown>): void {
 
   const permissionValueSet = new Set()
   tx.Permissions.forEach((permission, index) => {
-    if (!isRecord(permission) || !isRecord(permission.Permission)) {
+    if (
+      !isRecord(permission) ||
+      Object.keys(permission).length !== 1 ||
+      !isRecord(permission.Permission) ||
+      Object.keys(permission.Permission).length !== 1
+    ) {
       throw new ValidationError(
         'DelegateSet: Permissions array element is malformed',
       )

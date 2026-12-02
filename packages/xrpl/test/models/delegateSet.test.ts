@@ -79,6 +79,22 @@ describe('DelegateSet', function () {
     assertInvalid(tx, errorMessage)
   })
 
+  it(`throws w/ Permissions array element with an extra key`, function () {
+    tx.Permissions = [
+      { Permission: { PermissionValue: 'Payment' }, Extra: 'field' },
+    ]
+    const errorMessage = 'DelegateSet: Permissions array element is malformed'
+    assertInvalid(tx, errorMessage)
+  })
+
+  it(`throws w/ Permission object with an extra key`, function () {
+    tx.Permissions = [
+      { Permission: { PermissionValue: 'Payment', Extra: 'field' } },
+    ]
+    const errorMessage = 'DelegateSet: Permissions array element is malformed'
+    assertInvalid(tx, errorMessage)
+  })
+
   it(`throws w/ PermissionValue must be defined`, function () {
     tx.Permissions = [{ Permission: { PermissionValue: null } }]
     const errorMessage =

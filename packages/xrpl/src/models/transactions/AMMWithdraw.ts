@@ -97,10 +97,4 @@ export function validateAMMWithdraw(tx: Record<string, unknown>): void {
   } else if (tx.EPrice != null && tx.Amount == null) {
     throw new ValidationError('AMMWithdraw: must set Amount with EPrice')
   }
-
-  if (tx.LPTokenIn != null && !isIssuedCurrencyAmount(tx.LPTokenIn)) {
-    throw new ValidationError(
-      'AMMWithdraw: LPTokenIn must be an IssuedCurrencyAmount',
-    )
-  }
 }

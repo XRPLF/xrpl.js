@@ -148,6 +148,7 @@ function processModel(model, txName) {
   output += '\n})\n'
   output =
     `import { validate${txName} } from '../../src/models/transactions/${txName}'
+import { assertTxIsValid, assertTxValidationError } from '../testUtils'
 
 const assertValid = (tx: any): void =>
   assertTxIsValid(tx, validate${txName})

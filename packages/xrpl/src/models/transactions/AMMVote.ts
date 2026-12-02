@@ -4,7 +4,6 @@ import { AMM_MAX_TRADING_FEE } from './AMMCreate'
 import {
   BaseTransaction,
   isCurrency,
-  isNumber,
   isNumberWithBounds,
   validateBaseTransaction,
   validateRequiredField,
@@ -47,7 +46,6 @@ export function validateAMMVote(tx: Record<string, unknown>): void {
 
   validateRequiredField(tx, 'Asset', isCurrency)
   validateRequiredField(tx, 'Asset2', isCurrency)
-  validateRequiredField(tx, 'TradingFee', isNumber)
   validateRequiredField(
     tx,
     'TradingFee',
