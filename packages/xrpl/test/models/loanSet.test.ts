@@ -112,6 +112,11 @@ describe('unit test LoanSet', () => {
     )
   })
 
+  test('empty Data', () => {
+    tx.Data = ''
+    assertValid(tx)
+  })
+
   test('incorrect Data', () => {
     tx.Data = 'INCORRECT_VALUE'
     assertInvalid(

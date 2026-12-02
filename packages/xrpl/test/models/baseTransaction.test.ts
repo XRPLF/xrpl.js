@@ -232,6 +232,14 @@ describe('BaseTransaction', function () {
     assertInvalid(invalidSigners2, 'BaseTransaction: invalid field Signers')
   })
 
+  it(`Verifies Memo with empty fields`, function () {
+    assertValid({
+      Account: 'r97KeayHuEsDwyU1yPBVtMLLoQr79QcRFe',
+      TransactionType: 'Payment',
+      Memos: [{ Memo: { MemoData: '', MemoType: '', MemoFormat: '' } }],
+    })
+  })
+
   it(`Handles invalid Memo`, function () {
     const invalidMemo = {
       Account: 'r97KeayHuEsDwyU1yPBVtMLLoQr79QcRFe',

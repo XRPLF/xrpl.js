@@ -40,6 +40,14 @@ describe('VaultSet', function () {
     )
   })
 
+  it('throws w/ empty Data', function () {
+    tx.Data = ''
+    assertInvalid(
+      tx,
+      'VaultSet: invalid field Data, expected a valid hex string',
+    )
+  })
+
   it('throws w/ Data field not hex', function () {
     tx.Data = 'zznothex'
     assertInvalid(

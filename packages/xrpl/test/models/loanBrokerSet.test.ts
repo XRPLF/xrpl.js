@@ -49,23 +49,22 @@ describe('unit test LoanBrokerSet', () => {
     )
   })
 
+  test('empty Data', () => {
+    tx.Data = ''
+    assertValid(tx)
+  })
+
   test('incorrect Data', () => {
     tx.Data = 'INCORRECT_VALUE'
     assertInvalid(
       tx,
-      'LoanBrokerSet: Data must be a valid non-empty hex string up to 512 characters',
-    )
-
-    tx.Data = ''
-    assertInvalid(
-      tx,
-      'LoanBrokerSet: Data must be a valid non-empty hex string up to 512 characters',
+      'LoanBrokerSet: Data must be a valid hex string up to 512 characters',
     )
 
     tx.Data = 'A'.repeat(513)
     assertInvalid(
       tx,
-      'LoanBrokerSet: Data must be a valid non-empty hex string up to 512 characters',
+      'LoanBrokerSet: Data must be a valid hex string up to 512 characters',
     )
   })
 

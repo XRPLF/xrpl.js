@@ -17,7 +17,7 @@ import {
   Account,
   isAccount,
   isRecord,
-  isHexString,
+  isHexStringOrEmpty,
 } from './common'
 
 const MAX_DATA_LENGTH = 512
@@ -190,7 +190,7 @@ export function validateLoanSet(tx: Record<string, unknown>): void {
   validateRequiredField(tx, 'LoanBrokerID', isString)
   validateRequiredField(tx, 'PrincipalRequested', isXRPLNumber)
   validateOptionalField(tx, 'CounterpartySignature', isRecord)
-  validateOptionalField(tx, 'Data', isHexString)
+  validateOptionalField(tx, 'Data', isHexStringOrEmpty)
   validateOptionalField(tx, 'Counterparty', isAccount)
   validateOptionalField(tx, 'LoanOriginationFee', isXRPLNumber)
   validateOptionalField(tx, 'LoanServiceFee', isXRPLNumber)
@@ -211,9 +211,13 @@ export function validateLoanSet(tx: Record<string, unknown>): void {
     )
   }
 
-  if (tx.Data != null && !validateHexMetadata(tx.Data, MAX_DATA_LENGTH)) {
+  if (
+    tx.Data != null &&
+    tx.Data !== '' &&
+    !validateHexMetadata(tx.Data, MAX_DATA_LENGTH)
+  ) {
     throw new ValidationError(
-      `LoanSet: Data must be a valid non-empty hex string up to ${MAX_DATA_LENGTH} characters`,
+      `LoanSet: Data must be a valid hex string up to ${MAX_DATA_LENGTH} characters`,
     )
   }
 

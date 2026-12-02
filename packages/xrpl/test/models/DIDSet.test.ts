@@ -51,6 +51,21 @@ describe('DIDSet', function () {
     assertInvalid(tx, 'DIDSet: invalid field URI, expected a valid hex string')
   })
 
+  it('verifies DIDSet that clears one field', function () {
+    tx.URI = ''
+    assertValid(tx)
+  })
+
+  it('throws w/ all fields empty', function () {
+    tx.Data = ''
+    tx.DIDDocument = ''
+    tx.URI = ''
+    assertInvalid(
+      tx,
+      'DIDSet: `Data`, `DIDDocument`, and `URI` cannot all be empty',
+    )
+  })
+
   it('throws w/ empty DID', function () {
     delete tx.Data
     delete tx.DIDDocument

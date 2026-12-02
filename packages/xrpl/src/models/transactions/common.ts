@@ -62,9 +62,10 @@ function isMemo(obj: unknown): obj is Memo {
     return false
   }
   const size = Object.keys(memo).length
-  const validData = memo.MemoData == null || isHexString(memo.MemoData)
-  const validFormat = memo.MemoFormat == null || isHexString(memo.MemoFormat)
-  const validType = memo.MemoType == null || isHexString(memo.MemoType)
+  const validData = memo.MemoData == null || isHexStringOrEmpty(memo.MemoData)
+  const validFormat =
+    memo.MemoFormat == null || isHexStringOrEmpty(memo.MemoFormat)
+  const validType = memo.MemoType == null || isHexStringOrEmpty(memo.MemoType)
 
   return (
     size >= 1 &&

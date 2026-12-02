@@ -96,9 +96,13 @@ export function validateLoanBrokerSet(tx: Record<string, unknown>): void {
     )
   }
 
-  if (tx.Data != null && !validateHexMetadata(tx.Data, MAX_DATA_LENGTH)) {
+  if (
+    tx.Data != null &&
+    tx.Data !== '' &&
+    !validateHexMetadata(tx.Data, MAX_DATA_LENGTH)
+  ) {
     throw new ValidationError(
-      `LoanBrokerSet: Data must be a valid non-empty hex string up to ${MAX_DATA_LENGTH} characters`,
+      `LoanBrokerSet: Data must be a valid hex string up to ${MAX_DATA_LENGTH} characters`,
     )
   }
 

@@ -46,4 +46,10 @@ export function validateDIDSet(tx: Record<string, unknown>): void {
       'DIDSet: Must have at least one of `Data`, `DIDDocument`, and `URI`',
     )
   }
+
+  if (tx.Data === '' && tx.DIDDocument === '' && tx.URI === '') {
+    throw new ValidationError(
+      'DIDSet: `Data`, `DIDDocument`, and `URI` cannot all be empty',
+    )
+  }
 }
