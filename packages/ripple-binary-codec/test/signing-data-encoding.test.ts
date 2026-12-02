@@ -310,6 +310,47 @@ describe('Signing data', function () {
     )
   })
 
+  it('can create claim blob with the maximum uint64 amount', function () {
+    const channel =
+      '43904CBFCDCEC530B4037871F86EE90BF799DF8D2E0EA564BC8A3F332E4F5FB1'
+    const actual = encodeForSigningClaim({
+      channel,
+      amount: '18446744073709551615',
+    })
+    expect(actual.slice(-16)).toBe('FFFFFFFFFFFFFFFF')
+  })
+
+  it('throws on a claim amount that does not fit in a uint64', function () {
+    const channel =
+      '43904CBFCDCEC530B4037871F86EE90BF799DF8D2E0EA564BC8A3F332E4F5FB1'
+    expect(() =>
+      encodeForSigningClaim({ channel, amount: '18446744073709551616' }),
+    ).toThrow(new Error('value must be an unsigned 64-bit integer'))
+    expect(() =>
+      encodeForSigningClaim({ channel, amount: '18446744073709551621' }),
+    ).toThrow(new Error('value must be an unsigned 64-bit integer'))
+  })
+
+  it('throws on a claim amount that is not a non-negative integer', function () {
+    const channel =
+      '43904CBFCDCEC530B4037871F86EE90BF799DF8D2E0EA564BC8A3F332E4F5FB1'
+    for (const amount of ['-1', '', ' 5 ', '0x10', '1.5', '1e3', -1, 1.5]) {
+      expect(() => encodeForSigningClaim({ channel, amount })).toThrow(
+        new Error(
+          `Claim amount ${String(amount)} must be a non-negative integer in drops`,
+        ),
+      )
+    }
+  })
+
+  it('accepts a claim amount as a number', function () {
+    const channel =
+      '43904CBFCDCEC530B4037871F86EE90BF799DF8D2E0EA564BC8A3F332E4F5FB1'
+    expect(encodeForSigningClaim({ channel, amount: 1000 })).toBe(
+      encodeForSigningClaim({ channel, amount: '1000' }),
+    )
+  })
+
   it('can create batch blob for a single-signed BatchSigner', function () {
     const json = {
       account: 'rNCFjv8Ek5oDrNiMJ3pw6eLLFtMjZLJnf2',
