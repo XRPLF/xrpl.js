@@ -11,8 +11,10 @@ import {
   VaultCreate,
   VaultWithdrawalPolicy,
   type LoanSet,
+  classicAddressToXAddress,
 } from '../../src'
 import { ValidationError } from '../../src/errors'
+import { setValidAddresses } from '../../src/sugar/autofill'
 import rippled from '../fixtures/rippled'
 import {
   setupClient,
@@ -228,6 +230,33 @@ describe('client.autofill', function () {
       txResult.Destination,
       'r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59',
     )
+  })
+
+  it('skips a Destination or DestinationTag that is set to undefined', async function () {
+    const destinationTag = 12345
+    const tx: Payment = {
+      TransactionType: 'Payment',
+      Account: 'rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf',
+      Amount: '1234',
+      Destination: classicAddressToXAddress(
+        'r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59',
+        destinationTag,
+        false,
+      ),
+      DestinationTag: undefined,
+    }
+    const accountSet = {
+      TransactionType: 'AccountSet',
+      Account: 'rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf',
+      Destination: undefined,
+    } as unknown as Transaction
+
+    setValidAddresses(tx)
+    setValidAddresses(accountSet)
+
+    assert.strictEqual(tx.Destination, 'r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59')
+    assert.strictEqual(tx.DestinationTag, destinationTag)
+    assert.isUndefined((accountSet as Record<string, unknown>).Destination)
   })
 
   it('converts Sponsee X-address to classic address in SponsorshipSet', async function () {

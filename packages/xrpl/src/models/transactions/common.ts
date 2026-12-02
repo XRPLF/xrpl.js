@@ -208,7 +208,9 @@ export function isString(str: unknown): str is string {
   return typeof str === 'string'
 }
 
-const NON_STANDARD_CURRENCY_LENGTH = 40
+// Same formats that ripple-binary-codec accepts for a Currency.
+const STANDARD_CURRENCY_REGEX = /^[A-Z0-9a-z?!@#$%^&*(){}[\]|]{3}$/u
+const NON_STANDARD_CURRENCY_REGEX = /^[A-F0-9]{40}$/u
 
 /**
  * Verify the form and type of a Currency string (STCurrency) at runtime.
@@ -218,8 +220,8 @@ const NON_STANDARD_CURRENCY_LENGTH = 40
  */
 export function isCurrencyString(inp: unknown): inp is string {
   return (
-    (isString(inp) && /^[A-Z]{3}$/u.test(inp)) ||
-    (isHexString(inp) && inp.length === NON_STANDARD_CURRENCY_LENGTH)
+    isString(inp) &&
+    (STANDARD_CURRENCY_REGEX.test(inp) || NON_STANDARD_CURRENCY_REGEX.test(inp))
   )
 }
 
@@ -269,6 +271,11 @@ export function isNumberOrNumericString(num: unknown): num is number | string {
   )
 }
 
+// Labels for validation errors. Keyed by function reference, not
+// `Function.name`, so the labels still work after a minifier renames the
+// functions.
+const invalidMessages = new WeakMap<object, string>()
+
 /**
  * Verify the form and type of a number at runtime, and ensures that the
  * number is within the provided bounds.
@@ -284,6 +291,7 @@ export function isNumberWithBounds(
   // eslint-disable-next-line func-style -- returning a function
   const isNumberWithBoundsInternal = (num: unknown): num is number =>
     isNumber(num) && num >= lower && num <= upper
+  invalidMessages.set(isNumberWithBoundsInternal, 'number')
   return isNumberWithBoundsInternal
 }
 
@@ -550,43 +558,42 @@ export function isXChainBridge(input: unknown): input is XChainBridge {
   )
 }
 
-const invalidMessagesMap: Record<string, string> = {
-  isAccount: 'account address',
-  isAmount: 'Amount',
-  isClawbackAmount: 'non-XRP Amount',
-  isCurrency: 'Currency',
-  isXRPAmount: 'XRP Amount',
-  isIssuedCurrency: 'Issued Currency',
-  isMPTAmount: 'MPT Amount',
-  isXChainBridge: 'XChainBridge object',
-  isMemo: 'Memo',
-  isSigner: 'Signer',
-  isRecord: 'Record',
-  isString: 'string',
-  isHexString: 'hex string',
-  isHexStringOrEmpty: 'hex string',
-  isNumber: 'number',
-  isNumberOrNumericString: 'number',
-  isNumberWithBoundsInternal: 'number',
-  isTickSize: 'number',
-  isArray: 'array',
-  isIssuedCurrencyAmount: 'IOU Amount',
-  isCurrencyString: 'currency string',
-  isXRPLNumber: 'XRPLNumber',
-}
+const invalidMessageEntries: Array<[object, string]> = [
+  [isAccount, 'account address'],
+  [isAmount, 'Amount'],
+  [isClawbackAmount, 'non-XRP Amount'],
+  [isCurrency, 'Currency'],
+  [isXRPAmount, 'XRP Amount'],
+  [isIssuedCurrency, 'Issued Currency'],
+  [isMPTAmount, 'MPT Amount'],
+  [isXChainBridge, 'XChainBridge object'],
+  [isMemo, 'Memo'],
+  [isSigner, 'Signer'],
+  [isRecord, 'Record'],
+  [isString, 'string'],
+  [isHexString, 'hex string'],
+  [isHexStringOrEmpty, 'hex string'],
+  [isNumber, 'number'],
+  [isNumberOrNumericString, 'number'],
+  [isArray, 'array'],
+  [isIssuedCurrencyAmount, 'IOU Amount'],
+  [isCurrencyString, 'currency string'],
+  [isXRPLNumber, 'XRPLNumber'],
+]
+invalidMessageEntries.forEach(([check, label]) => {
+  invalidMessages.set(check, label)
+})
 
 // eslint-disable-next-line max-params -- okay for a helper function
 function getErrorMessage(
   txType: string,
   paramName: string,
-  functionName: string,
+  checkValidity: object,
   invalidMessage?: string,
 ): string {
   let errorMessage = `${txType}: invalid field ${paramName}`
   if (invalidMessage == null) {
-    const invalidMessageFromMap = invalidMessagesMap[functionName]
-    // console.log(txType, paramName, functionName, invalidMessageFromMap)
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- okay
+    const invalidMessageFromMap = invalidMessages.get(checkValidity)
     if (invalidMessageFromMap != null) {
       errorMessage += `, expected a valid ${invalidMessageFromMap}`
     }
@@ -684,7 +691,7 @@ export function validateRequiredField<
       getErrorMessage(
         String(txType),
         String(paramNameStr),
-        checkValidity.name,
+        checkValidity,
         errorOpts.invalidMessage,
       ),
     )
@@ -725,7 +732,7 @@ export function validateOptionalField<
       getErrorMessage(
         String(txType),
         String(paramNameStr),
-        checkValidity.name,
+        checkValidity,
         errorOpts.invalidMessage,
       ),
     )

@@ -1,7 +1,10 @@
 import { assert } from 'chai'
 
 import { ValidationError } from '../../src'
-import { validateBaseTransaction } from '../../src/models/transactions/common'
+import {
+  isAccount,
+  validateBaseTransaction,
+} from '../../src/models/transactions/common'
 
 const assertValid = (tx: any): void =>
   assert.doesNotThrow(() => validateBaseTransaction(tx))
@@ -413,5 +416,21 @@ describe('BaseTransaction', function () {
       invalidSponsorSignatureOnInnerBatchTxn,
       'Transaction: invalid SponsorSignature',
     )
+  })
+
+  it(`keeps the expected type in the error when validators are renamed`, function () {
+    // A minifier renames functions, so `isAccount.name` can be anything.
+    const original = Object.getOwnPropertyDescriptor(isAccount, 'name')
+    Object.defineProperty(isAccount, 'name', { value: 'e' })
+    try {
+      assertInvalid(
+        { TransactionType: 'Payment', Account: 'not_an_address' },
+        'Payment: invalid field Account, expected a valid account address',
+      )
+    } finally {
+      if (original) {
+        Object.defineProperty(isAccount, 'name', original)
+      }
+    }
   })
 })

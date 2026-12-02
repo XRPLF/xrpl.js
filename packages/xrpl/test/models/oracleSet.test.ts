@@ -136,6 +136,28 @@ describe('OracleSet', function () {
     assertInvalid(tx, errorMessage)
   })
 
+  it(`verifies valid BaseAsset and QuoteAsset formats`, function () {
+    for (const code of [
+      'usd',
+      'BT1',
+      '0158415500000000C1F76FF6ECB0BAC600000000',
+    ]) {
+      tx.PriceDataSeries[0].PriceData.BaseAsset = code
+      tx.PriceDataSeries[0].PriceData.QuoteAsset = code
+      assertValid(tx)
+    }
+  })
+
+  it(`throws w/ invalid BaseAsset of PriceDataSeries`, function () {
+    for (const code of ['US', '0158415500000000c1f76ff6ecb0bac600000000']) {
+      tx.PriceDataSeries[0].PriceData.BaseAsset = code
+      assertInvalid(
+        tx,
+        'OracleSet: invalid field PriceDataSeries[0].BaseAsset, expected a valid currency string',
+      )
+    }
+  })
+
   it(`throws w/ missing QuoteAsset of PriceDataSeries`, function () {
     delete tx.PriceDataSeries[0].PriceData.QuoteAsset
     const errorMessage =

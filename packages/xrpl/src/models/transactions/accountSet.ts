@@ -217,5 +217,7 @@ export function validateAccountSet(tx: Record<string, unknown>): void {
 
   validateOptionalField(tx, 'TransferRate', isNumber)
 
-  validateOptionalField(tx, 'TickSize', isTickSize)
+  validateOptionalField(tx, 'TickSize', isTickSize, {
+    invalidMessage: 'expected a valid number',
+  })
 }

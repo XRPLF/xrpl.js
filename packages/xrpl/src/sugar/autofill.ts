@@ -139,7 +139,7 @@ interface ClassicAccountAndTag {
 export function setValidAddresses(tx: Transaction): void {
   validateAccountAddress(tx, 'Account', 'SourceTag')
 
-  if ('Destination' in tx) {
+  if ('Destination' in tx && tx.Destination != null) {
     validateAccountAddress(tx, 'Destination', 'DestinationTag')
   }
 
@@ -183,7 +183,7 @@ function validateAccountAddress(
   tx[accountField] = classicAccount
 
   if (tag != null && tag !== false) {
-    if (tagField in tx && tx[tagField] !== tag) {
+    if (tx[tagField] != null && tx[tagField] !== tag) {
       throw new ValidationError(
         `The ${tagField}, if present, must match the tag of the ${accountField} X-address`,
       )
