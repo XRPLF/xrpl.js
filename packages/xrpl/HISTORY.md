@@ -4,6 +4,11 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ## Unreleased
 
+### Fixed
+* Validate AMM deposit and withdrawal mode flags and field combinations before submission, and add the optional AMM deposit trading fee.
+
+## 5.4.0 (2026-12-02)
+
 ### Changed
 * Some transaction validation error messages changed.
 
@@ -11,7 +16,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * Node.js v20 reached end-of-life on April 30, 2026 and is no longer tested in CI. It may still work with v5.x, but support will be removed in the next major release. Use Node.js v22 or v24.
 
 ### Fixed
-* Validate AMM deposit and withdrawal mode flags and field combinations before submission, and add the optional AMM deposit trading fee.
+* Update `ripple-binary-codec` to 2.11.1.
 * Allow `LastLedgerSequence` in inner `Batch` transactions, to match rippled.
 * `signMultiBatch` now accepts the `Sponsor` of a sponsored inner transaction as a required signer. rippled's `Batch::preflight` requires a `BatchSigners` entry from the sponsor of any inner transaction carrying a `SponsorSignature` placeholder, and rejects the Batch with `temBAD_SIGNER` without it.
 * A request now rejects with a `RippledError` when rippled replies with an `error` message (for example `jsonInvalid`). Before, the request never resolved.
@@ -23,6 +28,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * Flags given as an object, such as `{ tfLoanOverpayment: true }`, now work for `LoanSet`, in `Wallet.sign` without `autofill` first, and on the inner transactions of a `Batch`. Before, these threw an error.
 * Mark the ledger object fields that rippled omits when their value is 0 as optional: `MPToken.MPTAmount`, `LoanBroker.DebtMaximum`, the `AMM` object's `TradingFee` and the `TradingFee` and `DiscountedFee` of its vote and auction slots, and `Loan.PaymentRemaining`, `PrincipalOutstanding`, `TotalValueOutstanding`, `NextPaymentDueDate` and `GracePeriod`. Treat a missing field as 0.
 * Add `DID`, `MPToken`, `NFTokenOffer` and `NFTokenPage` to the `LedgerEntry` union, and so to `AccountObject`, and export the `PermissionedDomain` ledger entry type. `account_objects`, `ledger_entry` and `ledger_data` results of these types could not be narrowed without a cast. These four models now match rippled: `MPToken.Account` and `NFTokenOffer.NFTokenID` are added, and fields rippled can omit are optional.
+* `signPaymentChannelClaim` and `verifyPaymentChannelClaim` now throw a `ValidationError` if the amount is negative or above the maximum XRP amount (100 billion XRP). Previously, `verifyPaymentChannelClaim` returned a boolean for such amounts.
 
 ## 5.3.0 (2026-09-16)
 

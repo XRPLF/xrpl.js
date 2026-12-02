@@ -6,6 +6,8 @@ const DROPS_PER_XRP = 1000000.0
 const MAX_FRACTION_LENGTH = 6
 const BASE_TEN = 10
 const SANITY_CHECK = /^-?[0-9.]+$/u
+// The maximum possible XRP amount (the initial XRP supply), in drops.
+const MAX_XRP_DROPS = new BigNumber('1e17')
 
 /**
  * Convert Drops to XRP.
@@ -101,4 +103,26 @@ export function xrpToDrops(xrpToConvert: BigNumber.Value): string {
     .times(DROPS_PER_XRP)
     .integerValue(BigNumber.ROUND_FLOOR)
     .toString(BASE_TEN)
+}
+
+/**
+ * Convert a payment channel claim amount in XRP to drops, ensuring the result
+ * is a valid XRP amount: a whole number of drops between 0 and the maximum
+ * XRP amount (100 billion XRP), inclusive.
+ *
+ * @param xrpAmount - Claim amount in XRP.
+ * @returns Claim amount in drops.
+ * @throws ValidationError when the amount is not a valid XRP claim amount.
+ */
+export function claimXrpToDrops(xrpAmount: BigNumber.Value): string {
+  const drops = xrpToDrops(xrpAmount)
+  const dropsBN = new BigNumber(drops)
+  if (dropsBN.isNegative() || dropsBN.isGreaterThan(MAX_XRP_DROPS)) {
+    throw new ValidationError(
+      `Payment channel claim amount '${drops}' drops must be between 0 and ${MAX_XRP_DROPS.toString(
+        BASE_TEN,
+      )} drops.`,
+    )
+  }
+  return drops
 }
