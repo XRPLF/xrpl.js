@@ -4,13 +4,15 @@ import { SignerEntry } from '../common'
 import {
   BaseTransaction,
   isArray,
-  isHexString,
+  isHexWithByteLength,
   isNumber,
   isRecord,
   validateBaseTransaction,
   validateOptionalField,
   validateRequiredField,
 } from './common'
+
+const WALLET_LOCATOR_BYTE_LENGTH = 32
 
 /**
  * The SignerListSet transaction creates, replaces, or removes a list of
@@ -74,9 +76,15 @@ export function validateSignerListSet(tx: Record<string, unknown>): void {
       )
     }
     const signerEntry = entry.SignerEntry
-    validateOptionalField(signerEntry, 'WalletLocator', isHexString, {
-      paramName: `SignerEntries[${index}].WalletLocator`,
-      txType: 'SignerListSet',
-    })
+    validateOptionalField(
+      signerEntry,
+      'WalletLocator',
+      isHexWithByteLength(WALLET_LOCATOR_BYTE_LENGTH),
+      {
+        paramName: `SignerEntries[${index}].WalletLocator`,
+        txType: 'SignerListSet',
+        invalidMessage: 'expected a 256-bit (32-byte) hex string',
+      },
+    )
   })
 }

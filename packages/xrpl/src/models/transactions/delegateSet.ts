@@ -56,6 +56,7 @@ export interface DelegateSet extends BaseTransaction {
  * @param tx - An DelegateSet Transaction.
  * @throws When the DelegateSet is malformed.
  */
+// eslint-disable-next-line max-lines-per-function -- one cohesive field-validation sequence
 export function validateDelegateSet(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 

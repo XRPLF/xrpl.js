@@ -172,7 +172,23 @@ describe('SignerListSet', function () {
       },
     ]
     const errorMessage =
-      'SignerListSet: invalid field SignerEntries[0].WalletLocator, expected a valid hex string'
+      'SignerListSet: invalid field SignerEntries[0].WalletLocator, expected a 256-bit (32-byte) hex string'
+    assertInvalid(signerListSetTx, errorMessage)
+  })
+
+  it(`throws w/ WalletLocator shorter than 32 bytes`, function () {
+    signerListSetTx.SignerQuorum = 1
+    signerListSetTx.SignerEntries = [
+      {
+        SignerEntry: {
+          Account: 'rBFBipte4nAQCTsRxd2czwvSurhCpAf4X6',
+          SignerWeight: 1,
+          WalletLocator: 'ABCD',
+        },
+      },
+    ]
+    const errorMessage =
+      'SignerListSet: invalid field SignerEntries[0].WalletLocator, expected a 256-bit (32-byte) hex string'
     assertInvalid(signerListSetTx, errorMessage)
   })
 })
