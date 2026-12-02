@@ -1,7 +1,7 @@
 import { encodeForSigningClaim } from 'ripple-binary-codec'
 import { sign } from 'ripple-keypairs'
 
-import { xrpToDrops } from './xrpConversion'
+import { claimXrpToDrops } from './xrpConversion'
 
 /**
  * Sign a payment channel claim.
@@ -9,7 +9,8 @@ import { xrpToDrops } from './xrpConversion'
  * @param channel - Channel identifier specified by the paymentChannelClaim.
  * @param xrpAmount - XRP Amount specified by the paymentChannelClaim.
  * @param privateKey - Private Key to sign paymentChannelClaim with.
- * @returns True if the channel is valid.
+ * @returns The signature of the claim.
+ * @throws ValidationError if the amount is not a valid XRP amount.
  * @category Utilities
  */
 function signPaymentChannelClaim(
@@ -19,7 +20,7 @@ function signPaymentChannelClaim(
 ): string {
   const signingData = encodeForSigningClaim({
     channel,
-    amount: xrpToDrops(xrpAmount),
+    amount: claimXrpToDrops(xrpAmount),
   })
   return sign(signingData, privateKey)
 }
