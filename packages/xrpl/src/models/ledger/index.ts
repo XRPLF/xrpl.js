@@ -6,6 +6,12 @@ import Amendments, { Majority, AMENDMENTS_ID } from './Amendments'
 import AMM, { VoteSlot } from './AMM'
 import Bridge from './Bridge'
 import Check from './Check'
+import Contract from './Contract'
+import ContractData from './ContractData'
+import ContractSource, {
+  ContractFlags,
+  ContractFlagsInterface,
+} from './ContractSource'
 import Credential from './Credential'
 import Delegate from './Delegate'
 import DepositPreauth from './DepositPreauth'
@@ -54,6 +60,11 @@ export {
   AMM,
   Bridge,
   Check,
+  Contract,
+  ContractData,
+  ContractFlags,
+  ContractFlagsInterface,
+  ContractSource,
   Credential,
   Delegate,
   DepositPreauth,
