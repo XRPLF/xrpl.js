@@ -374,10 +374,10 @@ export function isIssuedCurrency(input: unknown): input is IssuedCurrency {
 }
 
 /**
- * Verify the form and type of an IssuedCurrency at runtime.
+ * Verify the form and type of an MPTCurrency at runtime.
  *
  * @param input - The input to check the form and type of.
- * @returns Whether the IssuedCurrency is properly formed.
+ * @returns Whether the MPTCurrency is properly formed.
  */
 export function isMPTCurrency(input: unknown): input is MPTCurrency {
   return (
@@ -388,10 +388,10 @@ export function isMPTCurrency(input: unknown): input is MPTCurrency {
 }
 
 /**
- * Verify the form and type of an IssuedCurrencyAmount at runtime.
+ * Verify the form and type of an XRP Amount at runtime.
  *
  * @param input - The input to check the form and type of.
- * @returns Whether the IssuedCurrencyAmount is properly formed.
+ * @returns Whether the XRP Amount is properly formed.
  */
 export function isXRPAmount(input: unknown): input is XRPAmount {
   return isString(input) && INTEGER_SANITY_CHECK.test(input)
