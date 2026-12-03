@@ -128,6 +128,26 @@ describe('API: XRPL Secret Numbers', () => {
     })
   })
 
+  describe('Account based on entropy, dilithium algorithm', () => {
+    const entropy = hexToBytes('0123456789ABCDEF0123456789ABCDEF')
+    const account = new Account(entropy, 'dilithium')
+
+    it('keypair is the dilithium keypair of the family seed', () => {
+      const keypair = deriveKeypair(account.getFamilySeed(), {
+        algorithm: 'dilithium',
+      })
+      expect(account.getKeypair()).toEqual(keypair)
+    })
+    it('private key is a dilithium private key', () => {
+      expect(account.getKeypair().privateKey.length).toBe(2560 * 2)
+    })
+    it('address is derived from the dilithium public key', () => {
+      expect(account.getAddress()).toEqual(
+        deriveAddress(account.getKeypair().publicKey),
+      )
+    })
+  })
+
   describe('Checksum error', () => {
     const secret = [
       '084677',
