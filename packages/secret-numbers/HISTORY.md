@@ -4,6 +4,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ## Unreleased
 
+### Added
+* `Account` accepts the `dilithium` algorithm of `ripple-keypairs` and derives its keypair with that algorithm. These keys work only on a network where the Quantum amendment of XRPLF/rippled#8815 is enabled.
+
 ## 3.0.0 (2026-06-05)
 
 ### BREAKING CHANGES:

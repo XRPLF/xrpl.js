@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Dilithium (ML-DSA-44, FIPS 204) keys and signatures through `algorithm: 'dilithium'`. A Dilithium seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'dilithium'`. These keys work only on a network where the Quantum amendment of XRPLF/rippled#8815 is enabled.
+
 ## 3.1.0 (2026-09-11)
 
 ### BREAKING CHANGES
