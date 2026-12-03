@@ -161,6 +161,24 @@ function deriveAddress(publicKey: string): string {
   return deriveAddressFromBytes(bytes)
 }
 
+/**
+ * Derives an address from a node public key. The two kinds of key give two
+ * different kinds of value:
+ *
+ * - A classical node public key (Base58) is read as a secp256k1 public
+ *   generator. The result is the address of the account public key derived
+ *   from that generator (accountPublicFromPublicGenerator), as before.
+ * - A UOV validator key (hex key form, or the hex 33-byte 0xF2 validator
+ *   reference) gives xrpld's NodeID of the validator: calcNodeID of the
+ *   reference, RIPEMD-160 of SHA-256 of the reference, encoded as an address.
+ *   It is not the address of an account, and no generator is involved.
+ *
+ * @param publicKey - A Base58 node public key, a hex UOV key form, or a hex
+ * UOV validator reference.
+ * @returns The derived address, as described above.
+ * @throws When a 46,593-byte key is not a UOV key form, or the key is not a
+ * valid node public key.
+ */
 function deriveNodeAddress(publicKey: string): string {
   // A UOV validator key has no Base58 form: it comes as the hex key form or
   // its 33-byte validator reference. Its node ID is xrpld's calcNodeID of the
