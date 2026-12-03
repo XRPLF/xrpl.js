@@ -635,6 +635,23 @@ describe('client.autofill', function () {
       assert.strictEqual(txResult.Fee, '46605')
     })
 
+    it('should scale the byte fee of a PQKeySet by the load factor', async function () {
+      const tx: Transaction = {
+        Account: 'rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn',
+        TransactionType: 'PQKeySet',
+        PQPublicKey: `F001${'AB'.repeat(46591)}`,
+        Sequence,
+        LastLedgerSequence,
+      }
+      const serverInfo = JSON.parse(JSON.stringify(rippled.server_info.normal))
+      serverInfo.result.info.load_factor = 2
+      testContext.mockRippled!.addResponse('server_info', serverInfo)
+
+      const txResult = await testContext.client.autofill(tx)
+      // base 10 × load 2 × cushion 1.2 = 24, plus 46,593 bytes × load 2.
+      assert.strictEqual(txResult.Fee, '93210')
+    })
+
     it('should autofill the base Fee of a PQKeySet that deletes a key', async function () {
       const tx: Transaction = {
         Account: 'rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn',

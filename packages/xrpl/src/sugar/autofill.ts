@@ -263,6 +263,17 @@ export async function setNextValidSequenceNumber(
 }
 
 /**
+ * Fetches the load factor from server_info, as getFeeXrp reads it.
+ *
+ * @param client - The client object used to make the request.
+ * @returns A Promise that resolves to the load factor, 1 when the server gives none.
+ */
+async function fetchLoadFactor(client: Client): Promise<number> {
+  const response = await client.request({ command: 'server_info' })
+  return response.result.info.load_factor ?? 1
+}
+
+/**
  * Fetches the owner reserve fee from the server state using the provided client.
  *
  * @param client - The client object used to make the request.
@@ -404,8 +415,11 @@ async function calculateFeePerTransactionType(
     )
     baseFee = BigNumber.sum(baseFee.times(2), rawTxFees)
   } else if (tx.TransactionType === 'PQKeySet' && tx.PQPublicKey != null) {
-    // A published key pays one drop for each byte of PQPublicKey
-    baseFee = BigNumber.sum(baseFee, Math.ceil(tx.PQPublicKey.length / 2))
+    // The server charges the base fee plus one drop for each byte of
+    // PQPublicKey and scales the sum by load; the cushion stays on the base.
+    const keyBytes = Math.ceil(tx.PQPublicKey.length / 2)
+    const loadFactor = await fetchLoadFactor(client)
+    baseFee = BigNumber.sum(baseFee, scaleValue(keyBytes, loadFactor))
   } else if (CONFIDENTIAL_MPT_TRANSACTION_TYPES.includes(tx.TransactionType)) {
     /*
      * Confidential MPT Transaction
