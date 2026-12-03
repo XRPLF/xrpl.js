@@ -2,8 +2,14 @@ import { assert } from 'chai'
 import { decode } from 'ripple-binary-codec'
 
 import {
+  Batch,
+  BatchFlags,
+  GlobalFlags,
+  LoanSet,
+  LoanSetFlags,
   NFTokenMint,
   Payment,
+  PaymentFlags,
   Transaction,
   walletFromSecretNumbers,
 } from '../../src'
@@ -851,6 +857,90 @@ describe('Wallet', function () {
       assert.deepEqual(result, expectedResult)
     })
 
+    it('sign succeeds when given flags as an object', async function () {
+      const payment: Payment = {
+        TransactionType: 'Payment',
+        Account: 'r45Rev1EXGxy2hAUmJPCne97KUE7qyrD3j',
+        Destination: 'rQ3PTWGLCbPz8ZCicV5tCX3xuymojTng5r',
+        Amount: '20000000',
+        Sequence: 1,
+        Fee: '12',
+        Flags: { tfPartialPayment: true },
+      }
+      const loanSet: LoanSet = {
+        TransactionType: 'LoanSet',
+        Account: 'r45Rev1EXGxy2hAUmJPCne97KUE7qyrD3j',
+        LoanBrokerID:
+          '033D9B59DBDC4F48FB6708892E7DB0E8FBF9710C3A181B99D9FAF7B9C82EF077',
+        PrincipalRequested: '5000000',
+        Sequence: 1,
+        Fee: '12',
+        Flags: { tfLoanOverpayment: true },
+      }
+
+      assert.strictEqual(
+        decode(wallet.sign(payment).tx_blob).Flags,
+        PaymentFlags.tfPartialPayment,
+      )
+      assert.strictEqual(
+        decode(wallet.sign(loanSet).tx_blob).Flags,
+        LoanSetFlags.tfLoanOverpayment,
+      )
+      assert.deepEqual(
+        wallet.sign(payment),
+        wallet.sign({ ...payment, Flags: PaymentFlags.tfPartialPayment }),
+      )
+    })
+
+    it('sign succeeds when Batch inner transactions have flags as an object', async function () {
+      const inner = (
+        Sequence: number,
+        Flags: Payment['Flags'],
+      ): { RawTransaction: Payment } => ({
+        RawTransaction: {
+          TransactionType: 'Payment',
+          Account: wallet.classicAddress,
+          Destination: 'rQ3PTWGLCbPz8ZCicV5tCX3xuymojTng5r',
+          Amount: '1000',
+          Fee: '0',
+          SigningPubKey: '',
+          Sequence,
+          Flags,
+        },
+      })
+      const batch: Batch = {
+        TransactionType: 'Batch',
+        Account: wallet.classicAddress,
+        Fee: '40',
+        Sequence: 1,
+        Flags: BatchFlags.tfAllOrNothing,
+        RawTransactions: [
+          inner(2, { tfInnerBatchTxn: true, tfPartialPayment: true }),
+          inner(3, { tfInnerBatchTxn: true }),
+        ],
+      }
+      const numericFlags = [
+        // eslint-disable-next-line no-bitwise -- combine flags
+        GlobalFlags.tfInnerBatchTxn | PaymentFlags.tfPartialPayment,
+        GlobalFlags.tfInnerBatchTxn,
+      ]
+
+      assert.deepEqual(
+        wallet.sign(batch),
+        wallet.sign({
+          ...batch,
+          RawTransactions: [
+            inner(2, numericFlags[0]),
+            inner(3, numericFlags[1]),
+          ],
+        }),
+      )
+      // The caller's transaction is left as given
+      assert.deepEqual(batch.RawTransactions[1].RawTransaction.Flags, {
+        tfInnerBatchTxn: true,
+      })
+    })
+
     it('sign succeeds with source.amount/destination.minAmount', async function () {
       // See also: 'preparePayment with source.amount/destination.minAmount'
 
@@ -1006,6 +1096,42 @@ describe('Wallet', function () {
       assert.throws(() => {
         wallet.sign(payment)
       }, /^1.1234567 is an illegal amount/u)
+    })
+
+    it('sign throws when an oversized MPT amount is provided', function () {
+      const mptIssuanceId = '00002403C84A0A28E0190E208E982C352BBD5006600555CF'
+      // 9223372036854775807 is 2^63 - 1, the largest valid MPT amount.
+      // Keep the amount in an untyped literal: a `Transaction`'s `Amount` union
+      // is not assignable to the codec's JSON return type, so comparing against
+      // `base.Amount` fails to type-check under ts-jest (TS2345).
+      const maxAmount = {
+        mpt_issuance_id: mptIssuanceId,
+        value: '9223372036854775807',
+      }
+      const base: Transaction = {
+        TransactionType: 'Payment',
+        Account: wallet.classicAddress,
+        Destination: 'rQ3PTWGLCbPz8ZCicV5tCX3xuymojTng5r',
+        Amount: maxAmount,
+        Fee: '10',
+        Sequence: 1,
+      }
+      // The valid maximum signs and round-trips unchanged on the public path.
+      assert.deepEqual(decode(wallet.sign(base).tx_blob).Amount, maxAmount)
+
+      // 18446744073709551621 is 2^64 + 5; without the range check it is
+      // truncated to 5 and signed. It must throw instead.
+      const oversized: Transaction = {
+        ...base,
+        Amount: {
+          mpt_issuance_id: mptIssuanceId,
+          value: '18446744073709551621',
+        },
+      }
+      assert.throws(
+        () => wallet.sign(oversized),
+        /^18446744073709551621 is an illegal amount/u,
+      )
     })
 
     const issuedCurrencyPayment: Transaction = {

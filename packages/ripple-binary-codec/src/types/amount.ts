@@ -17,7 +17,8 @@ const MAX_IOU_PRECISION = 16
 const MAX_DROPS = new BigNumber('1e17')
 const MIN_XRP = new BigNumber('1e-6')
 const mask = BigInt(0x00000000ffffffff)
-const mptMask = BigInt(0x8000000000000000)
+// Largest valid MPT amount: INT64_MAX (2^63 - 1)
+const MAX_MPT = new BigNumber('9223372036854775807')
 
 /**
  * BigNumber configuration for Amount IOUs
@@ -237,7 +238,7 @@ class Amount extends SerializedType {
       const parser = new BinaryParser(this.toString())
       const leadingByte = parser.read(1)
       const amount = parser.read(8)
-      const mptID = Hash192.fromParser(parser) as Hash192
+      const mptID = Hash192.fromParser(parser)
 
       const isPositive = leadingByte[0] & 0x40
       const sign = isPositive ? '' : '-'
@@ -318,11 +319,7 @@ class Amount extends SerializedType {
       throw new Error(`${amount.toString()} is an illegal amount`)
     }
     if (!decimal.isZero()) {
-      if (decimal < BigNumber(0)) {
-        throw new Error(`${amount.toString()} is an illegal amount`)
-      }
-
-      if (Number(BigInt(amount) & BigInt(mptMask)) != 0) {
+      if (decimal.isNegative() || decimal.gt(MAX_MPT)) {
         throw new Error(`${amount.toString()} is an illegal amount`)
       }
     }

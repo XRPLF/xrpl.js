@@ -40,6 +40,10 @@ This package ships a prebuilt WASM module vendored from the
 `XRPLF/mpt-crypto` release tag you want to ship (e.g. `1.0.4`) and commit it — the
 release pipeline vendors the matching WASM from that pin automatically.
 
+### **Major releases**
+
+Release a major version from `main` only after its major branch (for example `xrpl-6.0.0`) has been merged into `main`. Release pending fixes from `main` first. See [Breaking changes](CONTRIBUTING.md#breaking-changes).
+
 ### **Triggering a Release**
 
 1. Go to **GitHub → Actions → Release Pipeline → Run workflow** (must be triggered from `main`).
@@ -64,7 +68,12 @@ release pipeline vendors the matching WASM from that pin automatically.
 
 ### **Reviewing the release details and scan result**
 
-The pipeline will pause at the "Print Test/Security scan result and invite Dev team to review" step and also before the final release step, relevant team should review the release details and scan result. Stable release will be reviewed by infosec team as Sec reviewer. Beta release will be reviewed by security champions from Dev team.
+The pipeline pauses at the "First approval (dev team)" step. A member of the dev team should review the release details and scan result, then approve or reject the release.
+
+- **Stable release**: after the dev approval, the pipeline asks the infosec team for a review in `#ripplex-security` and pauses again before the final release step until a Sec reviewer approves (`official-release` GitHub Environment).
+- **Beta release with a prerelease version**: the dev approval is the only gate. The infosec team is not notified, and the package is published right after the dev approval (`beta-release` GitHub Environment, which must have no required reviewers).
+
+The infosec review is skipped only when both hold: `npmjs_dist_tag` is not `latest`, and the version is a prerelease (`x.y.z-<prerelease>`). A plain `x.y.z` version published under a non-`latest` tag, such as a backport to an older major, goes through the infosec review like a stable release.
 
 
 ---
@@ -105,7 +114,7 @@ The pipeline will pause at the "Print Test/Security scan result and invite Dev t
 ---
 
 ### 5. **Release Stage**
-- Requires manual approval (Set up through **GitHub Environment**).
+- Requires manual approval from the infosec team (set up through the `official-release` **GitHub Environment**), except for a beta release with a prerelease version, which runs in the `beta-release` environment with no further approval.
 - Creates a GitHub Release with a tag like `<package_name>@<version>`.
 - Downloads the built package tarball.
 - Publishes the package to the public npm registry.

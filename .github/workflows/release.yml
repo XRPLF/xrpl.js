@@ -35,9 +35,10 @@ jobs:
       dist_tag: ${{ steps.validate_inputs.outputs.dist_tag }}
       release_branch: ${{ steps.validate_inputs.outputs.release_branch }}
       is_beta: ${{ steps.validate_inputs.outputs.is_beta }}
+      skip_sec_review: ${{ steps.get_version.outputs.skip_sec_review }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.inputs.release_branch_name }}
@@ -146,7 +147,19 @@ jobs:
             echo "With npmjs_dist_tag 'latest', version must be of the form x.y.z. Found '$VERSION'." >&2
             exit 1
           fi
-          echo "package_version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          # The sec team review is skipped only for a prerelease version published
+          # under a non-'latest' dist-tag. A plain x.y.z version under such a tag
+          # (e.g. a backport to an older major) still goes through the sec team
+          # review, because ordinary semver ranges such as ^4.0.0 resolve to it.
+          SKIP_SEC_REVIEW="false"
+          if [[ "${IS_BETA:-false}" == "true" && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
+            SKIP_SEC_REVIEW="true"
+          fi
+          {
+            echo "package_version=$VERSION"
+            echo "skip_sec_review=$SKIP_SEC_REVIEW"
+          } >> "$GITHUB_OUTPUT"
 
   run_faucet_test:
     name: Run faucet tests ${{ needs.get_version.outputs.package_version }}
@@ -184,7 +197,7 @@ jobs:
       release_pr_url: ${{ steps.ensure_pr.outputs.pr_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ needs.get_version.outputs.release_branch }}
@@ -236,7 +249,7 @@ jobs:
           echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: "https://registry.npmjs.org"
@@ -277,7 +290,7 @@ jobs:
         run: cyclonedx-npm --output-format json --output-file sbom.json
 
       - name: Scan SBOM for vulnerabilities using Trivy
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: sbom
           scan-ref: sbom.json
@@ -299,7 +312,7 @@ jobs:
             https://owasp-dt-api.prod.ripplex.io/api/v1/bom
 
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom.json
@@ -309,7 +322,7 @@ jobs:
 
       - name: Upload vulnerability report artifact
         id: upload_vuln
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vulnerability-report
           path: vuln-report.txt
@@ -391,7 +404,7 @@ jobs:
           echo "TARBALL=packages/${PKG_NAME}/${TARBALL}" >> "$GITHUB_ENV"
 
       - name: Upload tarball as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-package-tarball
           path: ${{ env.TARBALL }}
@@ -413,7 +426,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -590,9 +603,11 @@ jobs:
       - name: Awaiting approval
         run: echo "Awaiting Dev team approval"
 
+  # Skipped for a beta prerelease (see `skip_sec_review`), which needs the dev
+  # team approval alone. Every other release asks the sec team to review.
   ask_for_sec_team_review:
     runs-on: ubuntu-latest
-    if: ${{ always() && needs.first_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
+    if: ${{ always() && needs.get_version.outputs.skip_sec_review != 'true' && needs.first_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
     needs:
       [
         get_version,
@@ -632,7 +647,16 @@ jobs:
     permissions:
       id-token: write
       contents: write
-    if: ${{ always() && needs.ask_for_sec_team_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
+      pull-requests: read
+    # Every release needs the dev team approval. It also needs the sec team
+    # review request to have gone out, unless the sec team review is skipped.
+    if: >-
+      ${{ always() &&
+        needs.first_review.result == 'success' &&
+        (needs.ask_for_sec_team_review.result == 'success' ||
+          (needs.get_version.outputs.skip_sec_review == 'true' && needs.ask_for_sec_team_review.result == 'skipped')) &&
+        needs.run_tests.result == 'success' &&
+        (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
     needs:
       [
         get_version,
@@ -648,8 +672,11 @@ jobs:
     env:
       PKG_VERSION: "${{ needs.get_version.outputs.package_version }}"
       PKG_NAME: "${{ github.event.inputs.package_name }}"
+    # `official-release` requires a sec team approval. `beta-release` must have no
+    # required reviewers, so a beta prerelease publishes right after the dev team
+    # approval.
     environment:
-      name: official-release
+      name: ${{ needs.get_version.outputs.skip_sec_review == 'true' && 'beta-release' || 'official-release' }}
       url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Prevent second attempt
@@ -660,18 +687,18 @@ jobs:
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: "https://registry.npmjs.org/"
       - name: Checkout release branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ needs.get_version.outputs.release_branch }}
 
       - name: Download artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: npm-package-tarball
           path: dist
@@ -704,6 +731,16 @@ jobs:
             exit 1
           fi
 
+          # PKG_VERSION was validated on an earlier checkout of the release branch
+          # than the one the tarball was packed from. Publish only if the branch
+          # did not move to a different version in between, so the version that
+          # was validated and reviewed is the one that gets published.
+          TARBALL_VERSION="$(tar -xzOf "${PKG}" package/package.json | jq -er '.version')"
+          if [[ "${TARBALL_VERSION}" != "${PKG_VERSION}" ]]; then
+            echo "❌ Tarball version '${TARBALL_VERSION}' does not match the validated version '${PKG_VERSION}'." >&2
+            exit 1
+          fi
+
           npm i -g npm@11.6.0
           npm publish "${PKG}" --provenance --access public --registry=https://registry.npmjs.org/ --tag "$NPM_DIST_TAG"
 
@@ -726,13 +763,131 @@ jobs:
 
           echo "tag_name=${TAG}" >> "$GITHUB_OUTPUT"
 
+          # Base for the release notes: the highest stable x.y.z release of this
+          # package whose version is strictly below the one being released. A new
+          # package with no stable release yet falls back to the latest stable
+          # xrpl release that does not already contain the package's first
+          # commit, so the PRs that created the package fall inside the range.
+          CURRENT_CORE="${PKG_VERSION%%-*}"
+          PREVIOUS_TAG="$(
+            { git tag -l "${PKG_NAME}@*" \
+                | sed -n "s/^${PKG_NAME}@\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p"
+              echo "${CURRENT_CORE}"
+            } | sort -uV | grep -B1 -x -F "${CURRENT_CORE}" | grep -v -x -F "${CURRENT_CORE}" || true
+          )"
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            PREVIOUS_TAG="${PKG_NAME}@${PREVIOUS_TAG}"
+          else
+            echo "ℹ️ No previous stable tag found for ${PKG_NAME}; falling back to an xrpl release."
+            FIRST_COMMIT="$(git log --format='%H' -- "packages/${PKG_NAME}" | tail -n 1)"
+            while read -r candidate; do
+              if [ -z "${FIRST_COMMIT}" ] || ! git merge-base --is-ancestor "${FIRST_COMMIT}" "${candidate}"; then
+                PREVIOUS_TAG="${candidate}"
+                break
+              fi
+            done < <(git tag -l "xrpl@*" | grep -x "xrpl@[0-9]*\.[0-9]*\.[0-9]*" | sort -rV || true)
+          fi
+          # Warn rather than fail: the package is already published and tagged.
+          if [ -z "${PREVIOUS_TAG}" ]; then
+            echo "::warning::Could not determine a previous tag; release notes will not list pull requests."
+          else
+            echo "📝 Generating release notes against ${PREVIOUS_TAG}"
+          fi
+          echo "previous_tag=${PREVIOUS_TAG}" >> "$GITHUB_OUTPUT"
+
+      # GitHub's generated notes list every PR merged in the range, whichever
+      # package it touched. Build the notes from this package's HISTORY.md and
+      # the PRs whose commits touched packages/<pkg> instead.
+      - name: Generate release notes
+        id: release_notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.create_tag.outputs.tag_name }}
+          PREVIOUS_TAG: ${{ steps.create_tag.outputs.previous_tag }}
+        run: |
+          set -euo pipefail
+          NOTES="${RUNNER_TEMP}/release_notes.md"
+          HISTORY="packages/${PKG_NAME}/HISTORY.md"
+
+          # This version's HISTORY.md section. A prerelease (x.y.z-tag) falls back
+          # to "Unreleased", since it is usually cut before the heading is
+          # renamed; a stable release does not, as "Unreleased" may hold changes
+          # meant for a later version. Leading blank lines are dropped.
+          history_section() {
+            [ -f "${HISTORY}" ] || return 0
+            awk -v h="$1" '
+              /^## / { if (found) exit; if ($2 == h) { found = 1; next } }
+              found && (started || NF) { started = 1; print }
+            ' "${HISTORY}"
+          }
+          CHANGES="$(history_section "${PKG_VERSION}")"
+          if [[ "${PKG_VERSION}" == *-* ]] && [ -z "$(printf '%s' "${CHANGES}" | tr -d '[:space:]')" ]; then
+            CHANGES="$(history_section "Unreleased")"
+          fi
+
+          # PRs whose commits touched this package. Squash merges end in
+          # "(#123)"; otherwise ask GitHub which merged PR contains the commit.
+          # Commits with no PR (e.g. version bumps pushed to the release branch)
+          # are left out. API failures only warn: the package is already
+          # published and tagged, so the release must still be created.
+          PR_LINES=""
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            PR_NUMBERS=""
+            while IFS=$'\t' read -r sha subject; do
+              # Release branch → main merges touch every released package.
+              if [[ "${subject}" =~ ^Release\ [^\ ]+:\ .+\ →\ main(\ \(#[0-9]+\))?$ ]]; then
+                continue
+              fi
+              num="$(printf '%s\n' "${subject}" | sed -n 's/.*(#\([0-9][0-9]*\))$/\1/p')"
+              if [ -z "${num}" ]; then
+                if ! num="$(gh api "repos/${REPO}/commits/${sha}/pulls" \
+                  --jq '[.[] | select(.merged_at != null)][0].number // empty')"; then
+                  echo "::warning::Could not look up the PR for commit ${sha}; leaving it out."
+                  num=""
+                fi
+              fi
+              if [ -n "${num}" ]; then
+                PR_NUMBERS+="${num}"$'\n'
+              fi
+            done < <(git log --format='%H%x09%s' "${PREVIOUS_TAG}..${TAG}" -- "packages/${PKG_NAME}")
+
+            for num in $(printf '%s' "${PR_NUMBERS}" | awk 'NF && !seen[$0]++'); do
+              if ! pr_data="$(gh api "repos/${REPO}/pulls/${num}" --jq '[.title, .user.login, .html_url] | @tsv')"; then
+                echo "::warning::Could not fetch PR #${num}; listing it without a title."
+                PR_LINES+="* [#${num}](https://github.com/${REPO}/pull/${num})"$'\n'
+                continue
+              fi
+              IFS=$'\t' read -r title login url <<< "${pr_data}"
+              PR_LINES+="* ${title} by @${login} in [#${num}](${url})"$'\n'
+            done
+          fi
+
+          {
+            if [ -n "$(printf '%s' "${CHANGES}" | tr -d '[:space:]')" ]; then
+              printf '## Changes\n\n%s\n\n' "${CHANGES}"
+            fi
+            printf '## Pull Requests\n\n'
+            if [ -n "${PR_LINES}" ]; then
+              printf '%s\n' "${PR_LINES}"
+            else
+              printf '_No pull requests touched packages/%s in this release._\n\n' "${PKG_NAME}"
+            fi
+            if [ -n "${PREVIOUS_TAG}" ]; then
+              printf '**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "${REPO}" "${PREVIOUS_TAG}" "${TAG}"
+            fi
+          } > "${NOTES}"
+
+          cat "${NOTES}"
+          echo "path=${NOTES}" >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: "${{ steps.create_tag.outputs.tag_name }}"
           name: "${{ steps.create_tag.outputs.tag_name }}"
           draft: false
-          generate_release_notes: true
+          body_path: "${{ steps.release_notes.outputs.path }}"
           prerelease: ${{ needs.get_version.outputs.is_beta == 'true' }}
           make_latest: ${{ needs.get_version.outputs.is_beta != 'true' }}
 
