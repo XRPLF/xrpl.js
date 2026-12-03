@@ -403,6 +403,9 @@ async function calculateFeePerTransactionType(
       Promise.resolve(new BigNumber(0)),
     )
     baseFee = BigNumber.sum(baseFee.times(2), rawTxFees)
+  } else if (tx.TransactionType === 'PQKeySet' && tx.PQPublicKey != null) {
+    // A published key pays one drop for each byte of PQPublicKey
+    baseFee = BigNumber.sum(baseFee, Math.ceil(tx.PQPublicKey.length / 2))
   } else if (CONFIDENTIAL_MPT_TRANSACTION_TYPES.includes(tx.TransactionType)) {
     /*
      * Confidential MPT Transaction

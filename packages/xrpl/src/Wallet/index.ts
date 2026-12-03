@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the Wallet class and its key derivations */
 import { HDKey } from '@scure/bip32'
 import { mnemonicToSeedSync, validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
@@ -83,6 +84,12 @@ export class Wallet {
   public readonly privateKey: string
   public readonly classicAddress: string
   public readonly seed?: string
+  /**
+   * The key form of a UOV wallet (0xF0 0x01 and the key, as hex): the key a
+   * PQKeySet publishes and the key that verifies. Its publicKey is the 21-byte
+   * account reference, which signs.
+   */
+  public readonly keyForm?: string
 
   /**
    * Creates a new Wallet.
@@ -92,6 +99,7 @@ export class Wallet {
    * @param opts - (Optional) Options to initialize a Wallet.
    * @param opts.masterAddress - Include if a Wallet uses a Regular Key Pair. It must be the master address of the account.
    * @param opts.seed - The seed used to derive the account keys.
+   * @param opts.keyForm - The key form of a UOV wallet.
    */
   public constructor(
     publicKey: string,
@@ -99,6 +107,7 @@ export class Wallet {
     opts: {
       masterAddress?: string
       seed?: string
+      keyForm?: string
     } = {},
   ) {
     this.publicKey = publicKey
@@ -107,6 +116,7 @@ export class Wallet {
       ? ensureClassicAddress(opts.masterAddress)
       : deriveAddress(publicKey)
     this.seed = opts.seed
+    this.keyForm = opts.keyForm
   }
 
   /**
@@ -278,12 +288,11 @@ export class Wallet {
     opts: { masterAddress?: string; algorithm?: ECDSA },
   ): Wallet {
     const seed = rfc1751MnemonicToKey(mnemonic)
-    let encodeAlgorithm: 'ed25519' | 'secp256k1'
-    if (opts.algorithm === ECDSA.secp256k1) {
-      encodeAlgorithm = 'secp256k1'
-    } else {
-      encodeAlgorithm = 'ed25519'
-    }
+    // xrpld encodes a UOV seed as a family seed, like secp256k1
+    const encodeAlgorithm =
+      opts.algorithm === ECDSA.secp256k1 || opts.algorithm === ECDSA.uov
+        ? 'secp256k1'
+        : 'ed25519'
     const encodedSeed = encodeSeed(seed, encodeAlgorithm)
     return Wallet.fromSeed(encodedSeed, {
       masterAddress: opts.masterAddress,
@@ -305,12 +314,13 @@ export class Wallet {
     seed: string,
     opts: { masterAddress?: string; algorithm?: ECDSA } = {},
   ): Wallet {
-    const { publicKey, privateKey } = deriveKeypair(seed, {
+    const { publicKey, privateKey, keyForm } = deriveKeypair(seed, {
       algorithm: opts.algorithm,
     })
     return new Wallet(publicKey, privateKey, {
       seed,
       masterAddress: opts.masterAddress,
+      keyForm,
     })
   }
 
@@ -467,7 +477,8 @@ export class Wallet {
    * @throws {Error} Transaction is missing a signature, TxnSignature
    */
   public verifyTransaction(signedTransaction: Transaction | string): boolean {
-    return verifySignature(signedTransaction, this.publicKey)
+    // A UOV publicKey is an account reference; its key form verifies
+    return verifySignature(signedTransaction, this.keyForm ?? this.publicKey)
   }
 
   /**
