@@ -17,6 +17,7 @@ import {
 import {
   fundAccount,
   getXRPBalance,
+  isAmendmentKnown,
   ledgerAccept,
   testTransaction,
 } from '../utils'
@@ -50,6 +51,10 @@ describe('PQKeySet', function () {
     'publishes a UOV key, then a payment signed by its reference succeeds',
     async () => {
       const { client } = testContext
+      // Runs only against an xrpld that has UOV keys (branch xrplf/uov).
+      if (!(await isAmendmentKnown(client, 'QuantumUOV'))) {
+        return
+      }
       const uovWallet = Wallet.generate(ECDSA.uov)
       const keyForm = uovWallet.keyForm ?? ''
       await fundAccount(client, uovWallet)
@@ -108,6 +113,10 @@ describe('PQKeySet', function () {
     'a payment signed by the reference of an unpublished key gives terNO_PQ_KEY',
     async () => {
       const { client } = testContext
+      // Runs only against an xrpld that has UOV keys (branch xrplf/uov).
+      if (!(await isAmendmentKnown(client, 'QuantumUOV'))) {
+        return
+      }
       const uovWallet = Wallet.generate(ECDSA.uov)
       await fundAccount(client, uovWallet)
       const destination = testContext.wallet.classicAddress
