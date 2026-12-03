@@ -109,6 +109,12 @@ describe('uov', () => {
     expect(deriveAddress(firstKeys.keyForm)).toEqual(address)
   })
 
+  it('deriveAddress refuses a validator reference', () => {
+    expect(() => deriveAddress(first.validator_reference)).toThrow(
+      new Error('a UOV validator reference has no account address'),
+    )
+  })
+
   it('derives the 32-byte seed of a family seed as SHA-512-half', () => {
     const seed = generateSeed({
       entropy: hexToBytes('3750DC60F4C45AFA7FC2A5E7031318E8'),

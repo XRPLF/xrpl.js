@@ -152,6 +152,12 @@ function deriveAddress(publicKey: string): string {
   ) {
     return encodeAccountID(bytes.subarray(1))
   }
+  // A UOV validator reference names a validator key, not an account
+  assert.ok(
+    bytes.length !== UOV_VALIDATOR_REFERENCE_BYTES ||
+      bytes[0] !== UOV_VALIDATOR_REFERENCE_PREFIX,
+    'a UOV validator reference has no account address',
+  )
   return deriveAddressFromBytes(bytes)
 }
 
