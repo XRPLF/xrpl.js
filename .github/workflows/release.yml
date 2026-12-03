@@ -679,6 +679,7 @@ jobs:
     outputs:
       released: ${{ steps.publish.outputs.released }}
       current: ${{ steps.publish.outputs.current }}
+      current_published: ${{ steps.publish.outputs.current_published }}
     env:
       PLAN: ${{ needs.get_version.outputs.plan }}
       RELEASE_BRANCH: ${{ needs.get_version.outputs.release_branch }}
@@ -849,7 +850,10 @@ jobs:
           while IFS=$'\t' read -r PKG_DIR PKG_NAME PKG_VERSION TAG MAKE_LATEST; do
             echo "::group::${PKG_NAME}@${PKG_VERSION}"
             # Shown in the failure message if this package fails.
-            echo "current=${PKG_NAME}@${PKG_VERSION}" >> "$GITHUB_OUTPUT"
+            {
+              echo "current=${PKG_NAME}@${PKG_VERSION}"
+              echo "current_published=false"
+            } >> "$GITHUB_OUTPUT"
 
             PKG="dist/$(jq -er --arg d "${PKG_DIR}" '.[$d]' dist/index.json)"
             # The tarball must be the package and version that was planned and
@@ -860,6 +864,9 @@ jobs:
               exit 1
             fi
             npm publish "${PKG}" --provenance --access public --registry=https://registry.npmjs.org/ --tag "$NPM_DIST_TAG"
+            # On npm now: a new run will skip it, so a failure in the next two
+            # steps leaves its tag and GitHub release to be created by hand.
+            echo "current_published=true" >> "$GITHUB_OUTPUT"
 
             echo "🔖 Tagging ${TAG}"
             git tag "${TAG}"
@@ -946,6 +953,7 @@ jobs:
           RELEASE_BRANCH: ${{ github.event.inputs.release_branch_name }}
           RELEASED: ${{ needs.release.outputs.released }}
           FAILED_AT: ${{ needs.release.outputs.current }}
+          FAILED_AT_PUBLISHED: ${{ needs.release.outputs.current_published }}
           NEEDS_JSON: ${{ toJson(needs) }}
         run: |
           set -euo pipefail
@@ -963,7 +971,11 @@ jobs:
           # A failure while publishing: say what is on npm already. A new run
           # with the same inputs releases only the rest.
           if [ -n "${FAILED_AT}" ]; then
-            MESSAGE="${MESSAGE} Stopped at ${FAILED_AT}. Released: ${RELEASED:-none}. Start a new run with the same inputs to release the rest."
+            MESSAGE="${MESSAGE} Stopped at ${FAILED_AT}. Released: ${RELEASED:-none}."
+            if [ "${FAILED_AT_PUBLISHED}" = "true" ]; then
+              MESSAGE="${MESSAGE} ${FAILED_AT} is already on npm, but its tag or GitHub release was not created: create them by hand, because a new run skips it."
+            fi
+            MESSAGE="${MESSAGE} Start a new run with the same inputs to release the rest."
           fi
           MESSAGE="${MESSAGE} For details: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           curl -sS -X POST https://slack.com/api/chat.postMessage \

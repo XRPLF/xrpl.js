@@ -94,14 +94,22 @@ let selected;
 if (requested.length > 0) {
   const byDir = new Map([...packages.values()].map((p) => [p.dir, p]));
   selected = [];
+  const skipped = [];
   for (const dir of requested) {
     const p = byDir.get(dir);
     if (!p) errors.push(`'${dir}' is not a package folder under packages/.`);
-    else if (p.onNpm)
-      errors.push(
-        `${p.name}@${p.version} is already on npm; bump its version to release it.`,
-      );
+    // Skipped rather than refused, so a new run with the same inputs after a
+    // failed one releases only the rest.
+    else if (p.onNpm) skipped.push(p);
     else selected.push(p);
+  }
+  for (const p of skipped) {
+    console.error(`ℹ️ ${p.name}@${p.version} is already on npm; skipping it.`);
+  }
+  if (selected.length === 0 && skipped.length > 0) {
+    errors.push(
+      "Every listed package version is already on npm; bump the versions to release.",
+    );
   }
 } else {
   selected = [...packages.values()].filter((p) => !p.onNpm);
