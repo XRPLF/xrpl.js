@@ -162,18 +162,21 @@ function deriveAddress(publicKey: string): string {
 }
 
 function deriveNodeAddress(publicKey: string): string {
-  // A UOV validator key has no Base58 form: it comes as the hex key form, and
-  // its node ID is RIPEMD-160 of SHA-256 of the key form.
+  // A UOV validator key has no Base58 form: it comes as the hex key form or
+  // its 33-byte validator reference. Its node ID is xrpld's calcNodeID of the
+  // reference: RIPEMD-160 of SHA-256 of the reference.
   if (publicKey.length === UOV_KEY_FORM_BYTES * 2) {
-    const keyForm = hexToBytes(publicKey)
-    assert.ok(isKeyForm(keyForm), 'node public key must be a UOV key form')
-    return deriveAddressFromBytes(keyForm)
+    assert.ok(
+      isKeyForm(hexToBytes(publicKey)),
+      'node public key must be a UOV key form',
+    )
+    return deriveAddressFromBytes(hexToBytes(uovValidatorReference(publicKey)))
   }
   if (publicKey.length === UOV_VALIDATOR_REFERENCE_BYTES * 2) {
-    assert.ok(
-      hexToBytes(publicKey)[0] !== UOV_VALIDATOR_REFERENCE_PREFIX,
-      'a UOV validator reference does not give the node ID: pass the key form',
-    )
+    const reference = hexToBytes(publicKey)
+    if (reference[0] === UOV_VALIDATOR_REFERENCE_PREFIX) {
+      return deriveAddressFromBytes(reference)
+    }
   }
   const generatorBytes = decodeNodePublic(publicKey)
   const accountPublicBytes = accountPublicFromPublicGenerator(generatorBytes)

@@ -22,6 +22,14 @@ import { getAlgorithmFromKey } from '../src/utils/getAlgorithmFromKey'
 
 // The vectors are pqov fac2ec1 OV(256,119,45)-pkc output, written by xrpld's
 // harness gen_uov_vectors (quantum-signatures/data/uov-vectors.json).
+// The node ID of each vector's validator_reference: RIPEMD-160 of SHA-256 of
+// the 33-byte reference, as xrpld's calcNodeID, computed with node:crypto.
+const NODE_IDS = [
+  'rhd1yykoCAUvydaGtLRuKDjn7bYgXppqZh',
+  'rJFtzUUQwMU7DUAadQ2Rn7QRh5a5TVvHhk',
+  'rP5C4hbTVkLgBtxMz7sQHgjo9orKkR2SMY',
+]
+
 describe('uov', () => {
   const keys = vectors.vectors.map((vector) =>
     deriveUovKeypair(hexToBytes(vector.seed)),
@@ -41,6 +49,13 @@ describe('uov', () => {
           vector.validator_reference,
         )
         expect(uovValidatorReference(keyForm).slice(2)).toEqual(vector.key_hash)
+      })
+
+      it('deriveNodeAddress gives the node ID of the validator reference', () => {
+        expect(deriveNodeAddress(vector.validator_reference)).toEqual(
+          NODE_IDS[index],
+        )
+        expect(deriveNodeAddress(keys[index].keyForm)).toEqual(NODE_IDS[index])
       })
 
       it('signs the message with the salt as pqov', () => {
@@ -138,20 +153,19 @@ describe('uov', () => {
     expect(mismatches).toBe(0)
   })
 
-  it('deriveNodeAddress gives the node ID of the key form', () => {
+  it('deriveNodeAddress hashes the validator reference, not the key form', () => {
     expect(deriveNodeAddress(firstKeys.keyForm)).toEqual(
-      encodeAccountID(ripemd160(sha256(hexToBytes(firstKeys.keyForm)))),
+      encodeAccountID(ripemd160(sha256(hexToBytes(first.validator_reference)))),
     )
-    expect(deriveNodeAddress(firstKeys.keyForm)).toEqual(
-      encodeAccountID(hexToBytes(first.key_id)),
+    expect(deriveNodeAddress(firstKeys.keyForm)).not.toEqual(
+      encodeAccountID(ripemd160(sha256(hexToBytes(firstKeys.keyForm)))),
     )
   })
 
-  it('deriveNodeAddress refuses a bare validator reference', () => {
-    expect(() => deriveNodeAddress(first.validator_reference)).toThrow(
-      new Error(
-        'a UOV validator reference does not give the node ID: pass the key form',
-      ),
+  it('deriveNodeAddress refuses a 46,593-byte key that is not a key form', () => {
+    const notKeyForm = `00${firstKeys.keyForm.slice(2)}`
+    expect(() => deriveNodeAddress(notKeyForm)).toThrow(
+      new Error('node public key must be a UOV key form'),
     )
   })
 
