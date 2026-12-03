@@ -2,6 +2,7 @@ import {
   UOV_ACCOUNT_REFERENCE_BYTES,
   UOV_KEY_FORM_BYTES,
   UOV_PRIVATE_KEY_BYTES,
+  UOV_VALIDATOR_REFERENCE_BYTES,
 } from '../signing-schemes/uov'
 import type { Algorithm, HexString, KeyType } from '../types'
 
@@ -14,6 +15,7 @@ enum Prefix {
   SECP256K1_PRIVATE = 0x00,
   UOV_KEY_FORM = 0xf0,
   UOV_ACCOUNT_REFERENCE = 0xf1,
+  UOV_VALIDATOR_REFERENCE = 0xf2,
 }
 
 type CompositeKey = `${KeyType}_${Prefix}_${number}`
@@ -31,6 +33,7 @@ type CompositeKey = `${KeyType}_${Prefix}_${number}`
  * | UOV       | Private     |  0xF0  |   34   | prefix + type 0x01 + 32-byte seed                     |             uov |
  * | UOV       | Public (1)  |  0xF0  | 46593  | key form: prefix + type 0x01 + compressed public key  |             uov |
  * | UOV       | Public (2)  |  0xF1  |   21   | account reference: prefix + key id (signs, no verify) |             uov |
+ * | UOV       | Public (3)  |  0xF2  |   33   | validator reference: prefix + key hash (no verify)    |             uov |
  *
  * Note: The 0x00 prefix for secpk256k1 Private (2) essentially 0 pads the number
  *       and the interpreted number is the same as 32 bytes.
@@ -46,6 +49,8 @@ const KEY_TYPES: Record<CompositeKey, Algorithm> = {
   [`private_${Prefix.UOV_KEY_FORM}_${UOV_PRIVATE_KEY_BYTES}`]: 'uov',
   [`public_${Prefix.UOV_KEY_FORM}_${UOV_KEY_FORM_BYTES}`]: 'uov',
   [`public_${Prefix.UOV_ACCOUNT_REFERENCE}_${UOV_ACCOUNT_REFERENCE_BYTES}`]:
+    'uov',
+  [`public_${Prefix.UOV_VALIDATOR_REFERENCE}_${UOV_VALIDATOR_REFERENCE_BYTES}`]:
     'uov',
 }
 

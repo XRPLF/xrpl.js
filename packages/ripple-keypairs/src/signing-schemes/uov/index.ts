@@ -13,14 +13,15 @@ import * as ov from './ov'
 // 0xF2 || key hash. The type byte 0x01 is OV-Ip with a compressed public key.
 const UOV_KEY_FORM_PREFIX = 0xf0
 export const UOV_ACCOUNT_REFERENCE_PREFIX = 0xf1
-const UOV_VALIDATOR_REFERENCE_PREFIX = 0xf2
+export const UOV_VALIDATOR_REFERENCE_PREFIX = 0xf2
 const UOV_TYPE_OV_IP = 0x01
 export const UOV_KEY_FORM_BYTES = 2 + ov.PUBLIC_KEY_BYTES
 export const UOV_ACCOUNT_REFERENCE_BYTES = 21
+export const UOV_VALIDATOR_REFERENCE_BYTES = 33
 // A UOV private key here is 0xF0 || type || the 32-byte seed.
 export const UOV_PRIVATE_KEY_BYTES = 2 + ov.SEED_BYTES
 
-function isKeyForm(key: Uint8Array): boolean {
+export function isKeyForm(key: Uint8Array): boolean {
   return (
     key.length === UOV_KEY_FORM_BYTES &&
     key[0] === UOV_KEY_FORM_PREFIX &&

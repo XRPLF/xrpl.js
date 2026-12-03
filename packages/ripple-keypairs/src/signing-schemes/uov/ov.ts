@@ -14,6 +14,12 @@ import { shake256 } from '@noble/hashes/sha3.js'
 // Every matrix entry is a vector of M field elements, one for each equation.
 // P1 is upper triangular V x V and P3 upper triangular O x O, both packed by
 // row; P2 and S are V x O by row; O is V x O by column.
+//
+// Key generation and signing touch secret values only with arithmetic
+// multiplication, as pqov's portable code (gf256_mul, blas_u32.h): no table
+// lookup and no branch depends on a secret. There an entry is held in
+// LANE_WORDS 32-bit words, four field elements to a word. Verify handles only
+// public values and uses a multiplication table.
 
 const N = 119
 const M = 45
@@ -23,56 +29,146 @@ const PK_SEED_BYTES = 16
 export const SEED_BYTES = 32
 export const SALT_BYTES = 16
 const SIGNATURE_BYTES = N + SALT_BYTES
-const P1_BYTES = (M * V * (V + 1)) / 2
-const P2_BYTES = M * V * O
+const P1_ENTRIES = (V * (V + 1)) / 2
+const P2_ENTRIES = V * O
+const P1_BYTES = M * P1_ENTRIES
+const P2_BYTES = M * P2_ENTRIES
 const P3_BYTES = (M * O * (O + 1)) / 2
 export const PUBLIC_KEY_BYTES = PK_SEED_BYTES + P3_BYTES
 const MAX_VINEGAR_ATTEMPTS = 256
 // x^8 + x^4 + x^3 + x + 1, the AES field
 const GF_REDUCTION = 0x1b
+const LANE_WORDS = Math.ceil(M / 4)
+const LANE_BYTES = LANE_WORDS * 4
+const LANE_HIGH_BITS = 0x80808080
+const LANE_LOW_BITS = 0x01010101
 
-function gfMul(a: number, b: number): number {
+// Multiplies each of the four bytes of `a` by x.
+function xtimeLanes(a: number): number {
+  const high = a & LANE_HIGH_BITS
+  return ((a ^ high) << 1) ^ ((high >>> 7) * GF_REDUCTION)
+}
+
+/**
+ * GF(256) multiplication by arithmetic, as pqov gf256_mul: constant time in
+ * both inputs.
+ *
+ * @param a - A field element.
+ * @param b - A field element.
+ * @returns a * b.
+ */
+export function gfMul(a: number, b: number): number {
   let product = 0
   let shifted = a
   for (let bit = 0; bit < 8; bit++) {
-    if ((b >> bit) & 1) {
-      product ^= shifted
-    }
-    shifted = ((shifted << 1) ^ ((shifted >> 7) * GF_REDUCTION)) & 0xff
+    product ^= shifted & -((b >>> bit) & 1)
+    shifted = xtimeLanes(shifted)
   }
-  return product
+  return product & 0xff
+}
+
+// a^254 = a^-1, and 0 for 0; the exponent is public
+function gfInv(a: number): number {
+  let result = 1
+  let power = a
+  for (let exp = 254; exp > 0; exp >>>= 1) {
+    if (exp & 1) {
+      result = gfMul(result, power)
+    }
+    power = gfMul(power, power)
+  }
+  return result
+}
+
+// 0xff when x is 0, else 0, for a byte x
+function zeroMask(x: number): number {
+  return -(((x - 1) >>> 8) & 1) & 0xff
+}
+
+// [s * x^k for k < 8]
+function scalarPowers(s: number): Uint8Array {
+  const powers = new Uint8Array(8)
+  let power = s
+  for (let bit = 0; bit < 8; bit++) {
+    powers[bit] = power
+    power = xtimeLanes(power) & 0xff
+  }
+  return powers
+}
+
+// acc[accOff..] += s * vec[vecOff..] over one entry in lanes, where
+// pows[powOff..powOff+8) = scalarPowers(s): each bit k of each byte selects
+// s * x^k by a 32-bit multiplication by 0 or 1 in each byte.
+function maddLanes(
+  acc: Uint32Array,
+  accOff: number,
+  vec: Uint32Array,
+  vecOff: number,
+  pows: Uint8Array,
+  powOff: number,
+): void {
+  const p0 = pows[powOff]
+  const p1 = pows[powOff + 1]
+  const p2 = pows[powOff + 2]
+  const p3 = pows[powOff + 3]
+  const p4 = pows[powOff + 4]
+  const p5 = pows[powOff + 5]
+  const p6 = pows[powOff + 6]
+  const p7 = pows[powOff + 7]
+  for (let w = 0; w < LANE_WORDS; w++) {
+    const a = vec[vecOff + w]
+    acc[accOff + w] ^=
+      Math.imul(a & LANE_LOW_BITS, p0) ^
+      Math.imul((a >>> 1) & LANE_LOW_BITS, p1) ^
+      Math.imul((a >>> 2) & LANE_LOW_BITS, p2) ^
+      Math.imul((a >>> 3) & LANE_LOW_BITS, p3) ^
+      Math.imul((a >>> 4) & LANE_LOW_BITS, p4) ^
+      Math.imul((a >>> 5) & LANE_LOW_BITS, p5) ^
+      Math.imul((a >>> 6) & LANE_LOW_BITS, p6) ^
+      Math.imul((a >>> 7) & LANE_LOW_BITS, p7)
+  }
+}
+
+// Entries of M bytes into lanes, LANE_BYTES apart, zero padded
+function toLanes(bytes: Uint8Array, entries: number): Uint32Array {
+  const lanes = new Uint32Array(entries * LANE_WORDS)
+  const view = new Uint8Array(lanes.buffer)
+  for (let k = 0; k < entries; k++) {
+    view.set(bytes.subarray(k * M, k * M + M), k * LANE_BYTES)
+  }
+  return lanes
 }
 
 let mulTable: Uint8Array | undefined
 
-// MUL[a * 256 + b] = a * b
-function getMulTable(): Uint8Array {
+/**
+ * The multiplication table verify uses, made from exponents and logarithms of
+ * the generator 0x03: MUL[a * 256 + b] = a * b.
+ *
+ * @returns The table.
+ */
+export function getMulTable(): Uint8Array {
   if (mulTable === undefined) {
+    const exp = new Uint8Array(255)
+    const log = new Uint8Array(256)
+    let power = 1
+    for (let k = 0; k < 255; k++) {
+      exp[k] = power
+      log[power] = k
+      // power * 0x03 = power * x + power
+      power ^= xtimeLanes(power) & 0xff
+    }
     mulTable = new Uint8Array(256 * 256)
-    for (let a = 0; a < 256; a++) {
-      for (let b = 0; b < 256; b++) {
-        mulTable[a * 256 + b] = gfMul(a, b)
+    for (let a = 1; a < 256; a++) {
+      for (let b = 1; b < 256; b++) {
+        mulTable[a * 256 + b] = exp[(log[a] + log[b]) % 255]
       }
     }
   }
   return mulTable
 }
 
-function gfInv(a: number): number {
-  const mul = getMulTable()
-  // a^254 = a^-1, and 0 for 0
-  let result = 1
-  let power = a
-  for (let exp = 254; exp > 0; exp >>= 1) {
-    if (exp & 1) {
-      result = mul[result * 256 + power]
-    }
-    power = mul[power * 256 + power]
-  }
-  return result
-}
-
-// acc[accOff..accOff+M) += scalar * vec[vecOff..vecOff+M)
+// acc[accOff..accOff+M) += scalar * vec[vecOff..vecOff+M), public values only
 function maddVector(
   mul: Uint8Array,
   acc: Uint8Array,
@@ -81,9 +177,6 @@ function maddVector(
   vecOff: number,
   scalar: number,
 ): void {
-  if (scalar === 0) {
-    return
-  }
   const row = scalar << 8
   for (let eq = 0; eq < M; eq++) {
     acc[accOff + eq] ^= mul[row | vec[vecOff + eq]]
@@ -102,26 +195,28 @@ interface SeedExpansion {
   pkSeed: Uint8Array
   // O[i * V + j] is row j, column i
   O: Uint8Array
-  P1: Uint8Array
-  // F2 = P1 * O + P2
-  F2: Uint8Array
+  // scalarPowers of each element of O, 8 apart
+  OPowers: Uint8Array
+  // P1 in lanes
+  P1: Uint32Array
+  // F2 = P1 * O + P2, in lanes
+  F2: Uint32Array
 }
 
 interface SecretKey {
   seed: Uint8Array
   O: Uint8Array
-  P1: Uint8Array
-  // S = (P1 + P1^T) * O + P2
-  S: Uint8Array
+  P1: Uint32Array
+  // S = (P1 + P1^T) * O + P2, in lanes
+  S: Uint32Array
 }
 
 // For each packed P1 entry (r, c), r <= c, add P1(r, c) * O(c, j) to C(r, j)
 // (batch_trimat_madd) or P1(r, c) * O(r, j) to C(c, j) (batch_trimatTr_madd).
 function addP1TimesO(
-  mul: Uint8Array,
-  C: Uint8Array,
-  P1: Uint8Array,
-  Omat: Uint8Array,
+  C: Uint32Array,
+  P1: Uint32Array,
+  OPowers: Uint8Array,
   transpose: boolean,
 ): void {
   let p1Off = 0
@@ -130,16 +225,16 @@ function addP1TimesO(
       const target = transpose ? c : r
       const source = transpose ? r : c
       for (let j = 0; j < O; j++) {
-        maddVector(
-          mul,
+        maddLanes(
           C,
-          (target * O + j) * M,
+          (target * O + j) * LANE_WORDS,
           P1,
           p1Off,
-          Omat[j * V + source],
+          OPowers,
+          (j * V + source) * 8,
         )
       }
-      p1Off += M
+      p1Off += LANE_WORDS
     }
   }
 }
@@ -150,17 +245,21 @@ function expandSeed(seed: Uint8Array): SeedExpansion {
   const buf = shake256(seed, { dkLen: PK_SEED_BYTES + V * O })
   const pkSeed = buf.slice(0, PK_SEED_BYTES)
   const Omat = buf.slice(PK_SEED_BYTES)
+  const OPowers = new Uint8Array(V * O * 8)
+  for (let k = 0; k < V * O; k++) {
+    OPowers.set(scalarPowers(Omat[k]), k * 8)
+  }
   const stream = expandPublicInputs(pkSeed)
-  const P1 = stream.subarray(0, P1_BYTES)
-  const F2 = stream.slice(P1_BYTES)
-  addP1TimesO(getMulTable(), F2, P1, Omat, false)
-  return { pkSeed, O: Omat, P1, F2 }
+  const P1 = toLanes(stream.subarray(0, P1_BYTES), P1_ENTRIES)
+  const F2 = toLanes(stream.subarray(P1_BYTES), P2_ENTRIES)
+  addP1TimesO(F2, P1, OPowers, false)
+  return { pkSeed, O: Omat, OPowers, P1, F2 }
 }
 
 // The secret key of ov_sign; F2 becomes S in place.
 function secretKeyFromSeed(seed: Uint8Array): SecretKey {
-  const { O: Omat, P1, F2 } = expandSeed(seed)
-  addP1TimesO(getMulTable(), F2, P1, Omat, true)
+  const { O: Omat, OPowers, P1, F2 } = expandSeed(seed)
+  addP1TimesO(F2, P1, OPowers, true)
   return { seed, O: Omat, P1, S: F2 }
 }
 
@@ -172,28 +271,36 @@ function secretKeyFromSeed(seed: Uint8Array): SecretKey {
  * @returns The compressed public key.
  */
 export function publicKeyFromSeed(seed: Uint8Array): Uint8Array {
-  const mul = getMulTable()
-  const { pkSeed, O: Omat, F2 } = expandSeed(seed)
+  const { pkSeed, OPowers, F2 } = expandSeed(seed)
   // P3 = upper(O^T * F2) (batch_upper_matTr_x_mat)
-  const full = new Uint8Array(O * O * M)
+  const full = new Uint32Array(O * O * LANE_WORDS)
   for (let i = 0; i < O; i++) {
     for (let k = 0; k < V; k++) {
-      const coef = Omat[i * V + k]
       for (let j = 0; j < O; j++) {
-        maddVector(mul, full, (i * O + j) * M, F2, (k * O + j) * M, coef)
+        maddLanes(
+          full,
+          (i * O + j) * LANE_WORDS,
+          F2,
+          (k * O + j) * LANE_WORDS,
+          OPowers,
+          (i * V + k) * 8,
+        )
       }
     }
   }
+  const fullBytes = new Uint8Array(full.buffer)
   const publicKey = new Uint8Array(PUBLIC_KEY_BYTES)
   publicKey.set(pkSeed)
   let p3Off = PK_SEED_BYTES
   for (let i = 0; i < O; i++) {
     for (let j = i; j < O; j++) {
-      const upper = (i * O + j) * M
-      const lower = (j * O + i) * M
+      const upper = (i * O + j) * LANE_BYTES
+      const lower = (j * O + i) * LANE_BYTES
       for (let eq = 0; eq < M; eq++) {
         publicKey[p3Off + eq] =
-          i === j ? full[upper + eq] : full[upper + eq] ^ full[lower + eq]
+          i === j
+            ? fullBytes[upper + eq]
+            : fullBytes[upper + eq] ^ fullBytes[lower + eq]
       }
       p3Off += M
     }
@@ -201,43 +308,44 @@ export function publicKeyFromSeed(seed: Uint8Array): Uint8Array {
   return publicKey
 }
 
-// gf256mat_gaussian_elim_ref and gf256mat_back_substitute_ref. `rows` holds
-// O rows of O coefficients and the constant; returns the solution, or
-// undefined when the system is singular.
-function solve(mul: Uint8Array, rows: Uint8Array[]): Uint8Array | undefined {
+// gf256mat_gaussian_elim_ref and gf256mat_back_substitute_ref, in constant
+// time: `rows` holds O rows of O coefficients and the constant. Returns the
+// solution, or undefined when the system is singular; as in pqov, only that
+// outcome is visible.
+function solve(rows: Uint8Array[]): Uint8Array | undefined {
+  let solvable = 1
   for (let i = 0; i < O; i++) {
     const ai = rows[i]
-    for (let j = i + 1; j < O && ai[i] === 0; j++) {
+    for (let j = i + 1; j < O; j++) {
       const aj = rows[j]
+      const mask = zeroMask(ai[i])
       for (let k = i; k <= O; k++) {
-        ai[k] ^= aj[k]
+        ai[k] ^= aj[k] & mask
       }
     }
-    if (ai[i] === 0) {
-      return undefined
-    }
-    const pivotRow = gfInv(ai[i]) << 8
+    solvable &= 1 ^ (zeroMask(ai[i]) & 1)
+    const pivotInverse = gfInv(ai[i])
     for (let k = i; k <= O; k++) {
-      ai[k] = mul[pivotRow | ai[k]]
+      ai[k] = gfMul(ai[k], pivotInverse)
     }
     for (let j = i + 1; j < O; j++) {
       const aj = rows[j]
-      const factor = aj[i] << 8
-      if (factor !== 0) {
-        for (let k = i; k <= O; k++) {
-          aj[k] ^= mul[factor | ai[k]]
-        }
+      const factor = aj[i]
+      for (let k = i; k <= O; k++) {
+        aj[k] ^= gfMul(ai[k], factor)
       }
     }
+  }
+  if (solvable === 0) {
+    return undefined
   }
   const x = new Uint8Array(O)
   for (let i = 0; i < O; i++) {
     x[i] = rows[i][O]
   }
   for (let i = O - 1; i > 0; i--) {
-    const xi = x[i] << 8
     for (let j = 0; j < i; j++) {
-      x[j] ^= mul[xi | rows[j][i]]
+      x[j] ^= gfMul(x[i], rows[j][i])
     }
   }
   return x
@@ -271,7 +379,6 @@ export function sign(
   if (salt.length !== SALT_BYTES) {
     throw new Error(`UOV salt must be ${SALT_BYTES} bytes`)
   }
-  const mul = getMulTable()
   const sk = secretKeyFromSeed(seed)
   const target = shake256(concat(message, salt), { dkLen: M })
   const vinegarInput = concat(message, salt, sk.seed, new Uint8Array(1))
@@ -280,41 +387,44 @@ export function sign(
     vinegarInput[vinegarInput.length - 1] = attempt
     const vinegar = shake256(vinegarInput, { dkLen: V })
 
-    // l1[i * M + eq] = sum_k vinegar[k] * S(k, i)[eq]
-    const l1 = new Uint8Array(O * M)
+    // l1(i)[eq] = sum_k vinegar[k] * S(k, i)[eq]
+    const l1 = new Uint32Array(O * LANE_WORDS)
     for (let k = 0; k < V; k++) {
+      const pows = scalarPowers(vinegar[k])
       for (let i = 0; i < O; i++) {
-        maddVector(mul, l1, i * M, sk.S, (k * O + i) * M, vinegar[k])
+        maddLanes(l1, i * LANE_WORDS, sk.S, (k * O + i) * LANE_WORDS, pows, 0)
       }
     }
     // constant = target + sum_{i <= j} vinegar[i] vinegar[j] P1(i, j)
-    const constant = target.slice()
+    const constant = toLanes(target, 1)
     let p1Off = 0
     for (let i = 0; i < V; i++) {
-      const vi = vinegar[i] << 8
       for (let j = i; j < V; j++) {
-        maddVector(mul, constant, 0, sk.P1, p1Off, mul[vi | vinegar[j]])
-        p1Off += M
+        const pows = scalarPowers(gfMul(vinegar[i], vinegar[j]))
+        maddLanes(constant, 0, sk.P1, p1Off, pows, 0)
+        p1Off += LANE_WORDS
       }
     }
 
+    const l1Bytes = new Uint8Array(l1.buffer)
+    const constantBytes = new Uint8Array(constant.buffer)
     const rows: Uint8Array[] = []
     for (let eq = 0; eq < M; eq++) {
       const row = new Uint8Array(O + 1)
       for (let i = 0; i < O; i++) {
-        row[i] = l1[i * M + eq]
+        row[i] = l1Bytes[i * LANE_BYTES + eq]
       }
-      row[O] = constant[eq]
+      row[O] = constantBytes[eq]
       rows.push(row)
     }
-    const x = solve(mul, rows)
+    const x = solve(rows)
     if (x !== undefined) {
       // w = (vinegar + O * x) || x
       const signature = new Uint8Array(SIGNATURE_BYTES)
       for (let j = 0; j < V; j++) {
         let w = vinegar[j]
         for (let i = 0; i < O; i++) {
-          w ^= mul[(sk.O[i * V + j] << 8) | x[i]]
+          w ^= gfMul(sk.O[i * V + j], x[i])
         }
         signature[j] = w
       }

@@ -22,7 +22,11 @@ import ed25519 from './signing-schemes/ed25519'
 import uov, {
   UOV_ACCOUNT_REFERENCE_BYTES,
   UOV_ACCOUNT_REFERENCE_PREFIX,
+  UOV_KEY_FORM_BYTES,
+  UOV_VALIDATOR_REFERENCE_BYTES,
+  UOV_VALIDATOR_REFERENCE_PREFIX,
   deriveUovKeypair,
+  isKeyForm,
   uovValidatorReference,
 } from './signing-schemes/uov'
 
@@ -152,6 +156,19 @@ function deriveAddress(publicKey: string): string {
 }
 
 function deriveNodeAddress(publicKey: string): string {
+  // A UOV validator key has no Base58 form: it comes as the hex key form, and
+  // its node ID is RIPEMD-160 of SHA-256 of the key form.
+  if (publicKey.length === UOV_KEY_FORM_BYTES * 2) {
+    const keyForm = hexToBytes(publicKey)
+    assert.ok(isKeyForm(keyForm), 'node public key must be a UOV key form')
+    return deriveAddressFromBytes(keyForm)
+  }
+  if (publicKey.length === UOV_VALIDATOR_REFERENCE_BYTES * 2) {
+    assert.ok(
+      hexToBytes(publicKey)[0] !== UOV_VALIDATOR_REFERENCE_PREFIX,
+      'a UOV validator reference does not give the node ID: pass the key form',
+    )
+  }
   const generatorBytes = decodeNodePublic(publicKey)
   const accountPublicBytes = accountPublicFromPublicGenerator(generatorBytes)
   return deriveAddressFromBytes(accountPublicBytes)

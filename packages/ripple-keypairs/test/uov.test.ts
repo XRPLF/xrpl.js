@@ -3,10 +3,12 @@ import { sha256 } from '@xrplf/isomorphic/sha256'
 import { bytesToHex, hexToBytes } from '@xrplf/isomorphic/utils'
 
 import vectors from './fixtures/uov.json'
+import { ripemd160 } from '@xrplf/isomorphic/ripemd160'
 import {
   decodeSeed,
   deriveAddress,
   deriveKeypair,
+  deriveNodeAddress,
   deriveUovKeypair,
   generateSeed,
   sign,
@@ -15,6 +17,7 @@ import {
 } from '../src'
 import Sha512 from '../src/utils/Sha512'
 import { signWithSalt } from '../src/signing-schemes/uov'
+import { getMulTable, gfMul } from '../src/signing-schemes/uov/ov'
 import { getAlgorithmFromKey } from '../src/utils/getAlgorithmFromKey'
 
 // The vectors are pqov fac2ec1 OV(256,119,45)-pkc output, written by xrpld's
@@ -118,9 +121,40 @@ describe('uov', () => {
     )
   })
 
+  it('the arithmetic multiply equals the table multiply for every pair', () => {
+    const table = getMulTable()
+    let mismatches = 0
+    for (let pair = 0; pair < 256 * 256; pair++) {
+      if (gfMul(Math.floor(pair / 256), pair % 256) !== table[pair]) {
+        mismatches += 1
+      }
+    }
+    expect(mismatches).toBe(0)
+  })
+
+  it('deriveNodeAddress gives the node ID of the key form', () => {
+    expect(deriveNodeAddress(firstKeys.keyForm)).toEqual(
+      encodeAccountID(ripemd160(sha256(hexToBytes(firstKeys.keyForm)))),
+    )
+    expect(deriveNodeAddress(firstKeys.keyForm)).toEqual(
+      encodeAccountID(hexToBytes(first.key_id)),
+    )
+  })
+
+  it('deriveNodeAddress refuses a bare validator reference', () => {
+    expect(() => deriveNodeAddress(first.validator_reference)).toThrow(
+      new Error(
+        'a UOV validator reference does not give the node ID: pass the key form',
+      ),
+    )
+  })
+
   it('getAlgorithmFromKey maps the UOV private key, key form and reference', () => {
     expect(getAlgorithmFromKey(firstKeys.privateKey, 'private')).toEqual('uov')
     expect(getAlgorithmFromKey(firstKeys.keyForm, 'public')).toEqual('uov')
     expect(getAlgorithmFromKey(firstKeys.publicKey, 'public')).toEqual('uov')
+    expect(getAlgorithmFromKey(first.validator_reference, 'public')).toEqual(
+      'uov',
+    )
   })
 })
