@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+* Definitions for UOV keys of the QuantumUOV amendment: the `PQKeySet` transaction (96), the `PQPublicKey` ledger entry (0x0092), the fields `PQPublicKeyType`, `PQPublicKeyData`, `PQPublicKey`, `PQKeySignature` (not signed) and `PQKeyID`, and `terNO_PQ_KEY`.
+
 ## 2.11.1 (2026-12-02)
 
 ### Fixed

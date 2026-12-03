@@ -2299,6 +2299,36 @@
       }
     ],
     [
+      "PQPublicKeyData",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": true,
+        "nth": 51,
+        "type": "Blob"
+      }
+    ],
+    [
+      "PQPublicKey",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": true,
+        "nth": 52,
+        "type": "Blob"
+      }
+    ],
+    [
+      "PQKeySignature",
+      {
+        "isSerialized": true,
+        "isSigningField": false,
+        "isVLEncoded": true,
+        "nth": 53,
+        "type": "Blob"
+      }
+    ],
+    [
       "Account",
       {
         "isSerialized": true,
@@ -3379,6 +3409,16 @@
       }
     ],
     [
+      "PQPublicKeyType",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": false,
+        "nth": 23,
+        "type": "UInt8"
+      }
+    ],
+    [
       "TakerPaysCurrency",
       {
         "isSerialized": true,
@@ -3415,6 +3455,16 @@
         "isSigningField": true,
         "isVLEncoded": false,
         "nth": 4,
+        "type": "Hash160"
+      }
+    ],
+    [
+      "PQKeyID",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": false,
+        "nth": 5,
         "type": "Hash160"
       }
     ],
@@ -4755,6 +4805,32 @@
         "optionality": 0
       }
     ],
+    "PQPublicKey": [
+      {
+        "name": "PQPublicKeyType",
+        "optionality": 0
+      },
+      {
+        "name": "PQPublicKeyData",
+        "optionality": 0
+      },
+      {
+        "name": "Owner",
+        "optionality": 0
+      },
+      {
+        "name": "OwnerNode",
+        "optionality": 0
+      },
+      {
+        "name": "PreviousTxnID",
+        "optionality": 0
+      },
+      {
+        "name": "PreviousTxnLgrSeq",
+        "optionality": 0
+      }
+    ],
     "PayChannel": [
       {
         "name": "Account",
@@ -5176,6 +5252,7 @@
     "NegativeUNL": 78,
     "Offer": 111,
     "Oracle": 128,
+    "PQPublicKey": 146,
     "PayChannel": 120,
     "PermissionedDomain": 130,
     "RippleState": 114,
@@ -6280,6 +6357,20 @@
         "optionality": 0
       }
     ],
+    "PQKeySet": [
+      {
+        "name": "PQPublicKey",
+        "optionality": 1
+      },
+      {
+        "name": "PQKeyID",
+        "optionality": 1
+      },
+      {
+        "name": "PQKeySignature",
+        "optionality": 1
+      }
+    ],
     "Payment": [
       {
         "name": "Destination",
@@ -7092,6 +7183,7 @@
     "terNO_DELEGATE_PERMISSION": -85,
     "terNO_LINE": -94,
     "terNO_PERMISSION": -83,
+    "terNO_PQ_KEY": -81,
     "terNO_RIPPLE": -90,
     "terOWNERS": -93,
     "terPRE_SEQ": -92,
@@ -7156,6 +7248,7 @@
     "OfferCreate": 7,
     "OracleDelete": 52,
     "OracleSet": 51,
+    "PQKeySet": 96,
     "Payment": 0,
     "PaymentChannelClaim": 15,
     "PaymentChannelCreate": 13,

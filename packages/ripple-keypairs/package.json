@@ -19,7 +19,9 @@
     "test": "test"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.4.0",
     "@noble/curves": "^2.2.0",
+    "@noble/hashes": "^2.2.0",
     "@xrplf/isomorphic": "^1.0.2",
     "ripple-address-codec": "^5.0.1"
   },
