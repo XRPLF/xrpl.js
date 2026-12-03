@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- UOV (OV-Ip with a compressed public key, pqov round 3) keys and signatures through `algorithm: 'uov'`, a TypeScript port of pqov `fac2ec1`. A UOV seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'uov'`. The public key is the 21-byte account reference `0xF1` + key id and signs; `keyForm` is the 46,593-byte key form `0xF0 0x01` + key, which verifies. `deriveUovKeypair` makes the keys of a 32-byte seed and `uovValidatorReference` gives the 33-byte validator reference. These keys work only on a network where the QuantumUOV amendment is enabled.
+
 ## 3.1.0 (2026-09-11)
 
 ### BREAKING CHANGES
