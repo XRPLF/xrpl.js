@@ -54,6 +54,29 @@ describe('dilithium', () => {
     expect(verify(vector.signingData, signature, vector.publicKey)).toBe(true)
   })
 
+  // In Node, @xrplf/isomorphic draws randomness from the crypto module, so
+  // signing must not need the Web Crypto global. A browser has only that global.
+  const itInNode = typeof window === 'undefined' ? it : xit
+  itInNode('sign takes its randomness from @xrplf/isomorphic', () => {
+    const { privateKey } = deriveKeypair(vector.seed, {
+      algorithm: 'dilithium',
+    })
+    const webCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
+    Object.defineProperty(globalThis, 'crypto', {
+      value: undefined,
+      configurable: true,
+    })
+    let signature: string
+    try {
+      signature = sign(vector.signingData, privateKey)
+    } finally {
+      if (webCrypto) {
+        Object.defineProperty(globalThis, 'crypto', webCrypto)
+      }
+    }
+    expect(verify(vector.signingData, signature, vector.publicKey)).toBe(true)
+  })
+
   it('getAlgorithmFromKey maps unprefixed Dilithium key lengths', () => {
     const { privateKey } = deriveKeypair(vector.seed, {
       algorithm: 'dilithium',
