@@ -25,7 +25,7 @@ describe('dilithium', () => {
   it('deriveKeypair derives the public key wallet_propose returns', () => {
     const keypair = deriveKeypair(vector.seed, { algorithm: 'dilithium' })
     expect(keypair.publicKey).toEqual(vector.publicKey)
-    expect(keypair.privateKey).toHaveLength(2560 * 2)
+    expect(keypair.privateKey.length).toBe(2560 * 2)
   })
 
   it('deriveAddress gives the account wallet_propose returns', () => {
@@ -50,7 +50,7 @@ describe('dilithium', () => {
       algorithm: 'dilithium',
     })
     const signature = sign(vector.signingData, privateKey)
-    expect(signature).toHaveLength(2420 * 2)
+    expect(signature.length).toBe(2420 * 2)
     expect(verify(vector.signingData, signature, vector.publicKey)).toBe(true)
   })
 
