@@ -223,7 +223,8 @@ export class Wallet {
    * @param opts.mnemonicEncoding - If set to 'rfc1751', this interprets the mnemonic as a rippled RFC1751 mnemonic like
    *                          `wallet_propose` generates in rippled. Otherwise the function defaults to bip39 decoding.
    * @param opts.algorithm - Only used if opts.mnemonicEncoding is 'rfc1751'. Allows the mnemonic to generate its
-   *                         secp256k1 seed, or its ed25519 seed. By default, it will generate the ed25519 seed.
+   *                         secp256k1 seed, its ed25519 seed or its Dilithium seed (a family seed, as for secp256k1).
+   *                         By default, it will generate the ed25519 seed.
    * @returns A Wallet derived from a mnemonic.
    * @throws ValidationError if unable to derive private key from mnemonic input.
    */
@@ -278,12 +279,11 @@ export class Wallet {
     opts: { masterAddress?: string; algorithm?: ECDSA },
   ): Wallet {
     const seed = rfc1751MnemonicToKey(mnemonic)
-    let encodeAlgorithm: 'ed25519' | 'secp256k1'
-    if (opts.algorithm === ECDSA.secp256k1) {
-      encodeAlgorithm = 'secp256k1'
-    } else {
-      encodeAlgorithm = 'ed25519'
-    }
+    // xrpld encodes a Dilithium seed as a family seed, like secp256k1
+    const encodeAlgorithm =
+      opts.algorithm === ECDSA.secp256k1 || opts.algorithm === ECDSA.dilithium
+        ? 'secp256k1'
+        : 'ed25519'
     const encodedSeed = encodeSeed(seed, encodeAlgorithm)
     return Wallet.fromSeed(encodedSeed, {
       masterAddress: opts.masterAddress,

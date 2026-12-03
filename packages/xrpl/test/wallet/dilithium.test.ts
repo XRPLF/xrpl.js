@@ -40,4 +40,18 @@ describe('Wallet with a Dilithium key', function () {
     assert.equal(again.publicKey, wallet.publicKey)
     assert.lengthOf(wallet.publicKey, 1312 * 2)
   })
+
+  it('fromMnemonic with rfc1751 encodes the Dilithium seed as a family seed', function () {
+    const mnemonic = 'CAB BETH HANK BIRD MEND SIGN GILD ANY KERN HYDE CHAT STUB'
+    // The family seed of this mnemonic, as the secp256k1 rfc1751 test expects
+    const expectedSeed = 'snVB4iTWYqsWZaj1hkvAy1QzqNbAg'
+    const wallet = Wallet.fromMnemonic(mnemonic, {
+      mnemonicEncoding: 'rfc1751',
+      algorithm: ECDSA.dilithium,
+    })
+    assert.equal(wallet.seed, expectedSeed)
+    const again = Wallet.fromSeed(expectedSeed, { algorithm: ECDSA.dilithium })
+    assert.equal(wallet.publicKey, again.publicKey)
+    assert.lengthOf(wallet.publicKey, 1312 * 2)
+  })
 })
