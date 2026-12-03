@@ -210,7 +210,7 @@ describe('AMM static preflight conformance (issue #3579)', () => {
     ).not.toThrow()
   })
 
-  it.each([-1, 1001, 1.5, NaN, Infinity, '500'])(
+  it.each([-1, 1001, 1.5, NaN, Infinity, '500', null])(
     'rejects invalid fee %s',
     (TradingFee) => {
       expect(() =>

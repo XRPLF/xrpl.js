@@ -153,7 +153,7 @@ export function validateAMMDeposit(tx: Record<string, unknown>): void {
   )
 
   if (
-    tx.TradingFee != null &&
+    tx.TradingFee !== undefined &&
     (typeof tx.TradingFee !== 'number' ||
       !Number.isInteger(tx.TradingFee) ||
       tx.TradingFee < 0 ||
