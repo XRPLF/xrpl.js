@@ -35,9 +35,9 @@ describe('PQKeySet', () => {
     expect(decode(encode(remove))).toEqual(remove)
   })
 
-  it('encodes the transaction type 96', () => {
-    // TransactionType (UInt16, nth 2): field id 0x12, then 0x0060
-    expect(encode(publish).startsWith('120060')).toBe(true)
+  it('encodes the transaction type 242', () => {
+    // TransactionType (UInt16, nth 2): field id 0x12, then 0x00F2
+    expect(encode(publish).startsWith('1200F2')).toBe(true)
   })
 
   it('leaves PQKeySignature out of the signing data', () => {

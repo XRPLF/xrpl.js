@@ -1,0 +1,64 @@
+{
+  "FIELDS": [
+    [
+      "PQPublicKeyType",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": false,
+        "nth": 247,
+        "type": "UInt8"
+      }
+    ],
+    [
+      "PQPublicKeyData",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": true,
+        "nth": 245,
+        "type": "Blob"
+      }
+    ],
+    [
+      "PQPublicKey",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": true,
+        "nth": 246,
+        "type": "Blob"
+      }
+    ],
+    [
+      "PQKeySignature",
+      {
+        "isSerialized": true,
+        "isSigningField": false,
+        "isVLEncoded": true,
+        "nth": 247,
+        "type": "Blob"
+      }
+    ],
+    [
+      "PQKeyID",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": false,
+        "nth": 254,
+        "type": "Hash160"
+      }
+    ]
+  ],
+  "LEDGER_ENTRY_TYPES": {
+    "PQPublicKey": 532
+  },
+  "TRANSACTION_RESULTS": {
+    "terNO_PQ_KEY": -1
+  },
+  "TRANSACTION_TYPES": {
+    "PQKeySet": 242
+  },
+  "TYPES": {}
+}

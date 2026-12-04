@@ -1,4 +1,5 @@
 import quantumDelta from './fixtures/rippled-quantum-delta.json'
+import uovDelta from './fixtures/rippled-uov-delta.json'
 import definitions from '../src/enums/definitions.json'
 
 // Each fixture holds the entries one rippled xrplf/<feature> branch adds over
@@ -21,6 +22,8 @@ const MAPS = [
 
 const deltas: Array<[string, Delta]> = [
   ['rippled-quantum-delta.json', quantumDelta],
+  // JSON imports type FIELDS entries as arrays, not as [name, field] pairs
+  ['rippled-uov-delta.json', uovDelta as unknown as Delta],
 ]
 const maps = definitions as unknown as Record<string, Record<string, number>>
 const fields = new Map(

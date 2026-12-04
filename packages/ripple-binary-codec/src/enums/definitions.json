@@ -2304,7 +2304,7 @@
         "isSerialized": true,
         "isSigningField": true,
         "isVLEncoded": true,
-        "nth": 51,
+        "nth": 245,
         "type": "Blob"
       }
     ],
@@ -2314,7 +2314,7 @@
         "isSerialized": true,
         "isSigningField": true,
         "isVLEncoded": true,
-        "nth": 52,
+        "nth": 246,
         "type": "Blob"
       }
     ],
@@ -2324,7 +2324,7 @@
         "isSerialized": true,
         "isSigningField": false,
         "isVLEncoded": true,
-        "nth": 53,
+        "nth": 247,
         "type": "Blob"
       }
     ],
@@ -3414,7 +3414,7 @@
         "isSerialized": true,
         "isSigningField": true,
         "isVLEncoded": false,
-        "nth": 23,
+        "nth": 247,
         "type": "UInt8"
       }
     ],
@@ -3464,7 +3464,7 @@
         "isSerialized": true,
         "isSigningField": true,
         "isVLEncoded": false,
-        "nth": 5,
+        "nth": 254,
         "type": "Hash160"
       }
     ],
@@ -5252,7 +5252,7 @@
     "NegativeUNL": 78,
     "Offer": 111,
     "Oracle": 128,
-    "PQPublicKey": 146,
+    "PQPublicKey": 532,
     "PayChannel": 120,
     "PermissionedDomain": 130,
     "RippleState": 114,
@@ -7183,7 +7183,7 @@
     "terNO_DELEGATE_PERMISSION": -85,
     "terNO_LINE": -94,
     "terNO_PERMISSION": -83,
-    "terNO_PQ_KEY": -81,
+    "terNO_PQ_KEY": -1,
     "terNO_RIPPLE": -90,
     "terOWNERS": -93,
     "terPRE_SEQ": -92,
@@ -7248,7 +7248,7 @@
     "OfferCreate": 7,
     "OracleDelete": 52,
     "OracleSet": 51,
-    "PQKeySet": 96,
+    "PQKeySet": 242,
     "Payment": 0,
     "PaymentChannelClaim": 15,
     "PaymentChannelCreate": 13,
