@@ -4,6 +4,16 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ## Unreleased
 
+### BREAKING CHANGES
+* `dropsToXrp()` now returns a `BigNumber` instead of a JavaScript `number`, and `Client.getXrpBalance()` returns `Promise<BigNumber>` instead of `Promise<number>`. A `number` cannot hold every drop above 2^33 XRP (about 8.6 billion XRP): `xrpToDrops(dropsToXrp('9999999999999999'))` returned `'9999999999999998'`, losing one drop on the round-trip. ([#3316](https://github.com/XRPLF/xrpl.js/issues/3316))
+
+  Migration:
+  - Call `.toString()` for an exact decimal string, or `.toNumber()` for a JavaScript number (which loses drops above 2^33 XRP).
+  - Add results with `.plus()`. In JavaScript, `dropsToXrp(a) + dropsToXrp(b)` now joins the two values as strings (`'1' + '2'` is `'12'`); TypeScript rejects it.
+  - Compare results with `.lt()`, `.gt()`, `.isEqualTo()` or `.isZero()`. `<` and `>` between two results compare them as strings, so `dropsToXrp('9000000') < dropsToXrp('10000000')` is `false`, and `===` is always `false` for two results. TypeScript does not catch either.
+* Drop support for Node.js 20, which reached end-of-life on April 30, 2026. `xrpl` now requires Node.js 22.12.0 or later.
+* `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. If you sign with a regular key, create the wallet with `masterAddress` set to the account's address, for example `Wallet.fromSeed(regularKeySeed, { masterAddress })`. Before, `Wallet.sign` signed for any `Account`, so signing with the wrong wallet only failed when rippled rejected the transaction.
+
 ### Fixed
 * Validate AMM deposit and withdrawal mode flags and field combinations before submission, and add the optional AMM deposit trading fee.
 
