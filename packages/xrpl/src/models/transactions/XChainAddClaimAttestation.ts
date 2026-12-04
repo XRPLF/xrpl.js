@@ -5,13 +5,12 @@ import {
   BaseTransaction,
   isAccount,
   isAmount,
+  isHexString,
   isNumber,
-  isString,
   isXChainBridge,
   validateBaseTransaction,
   validateOptionalField,
   validateRequiredField,
-  isHexString,
 } from './common'
 
 /**
@@ -106,6 +105,7 @@ export function validateXChainAddClaimAttestation(
     tx,
     'WasLockingChainSend',
     (inp: unknown): inp is 0 | 1 => inp === 0 || inp === 1,
+    { invalidMessage: 'expected 0 or 1' },
   )
 
   validateRequiredField(tx, 'XChainBridge', isXChainBridge)
@@ -113,6 +113,7 @@ export function validateXChainAddClaimAttestation(
   validateRequiredField(
     tx,
     'XChainClaimID',
-    (inp: unknown): inp is number | string => isNumber(inp) || isString(inp),
+    (inp: unknown): inp is number | string => isNumber(inp) || isHexString(inp),
+    { invalidMessage: 'expected a valid number or hex string' },
   )
 }

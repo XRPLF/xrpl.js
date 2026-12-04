@@ -13,6 +13,8 @@ import {
   validateOptionalField,
   isString,
   isNumber,
+  isNumberWithBounds,
+  isHexStringOrEmpty,
   isDomainID,
 } from './common'
 import type { TransactionMetadataBase } from './metadata'
@@ -20,6 +22,8 @@ import type { TransactionMetadataBase } from './metadata'
 // 2^63 - 1
 const MAX_AMT = '9223372036854775807'
 export const MAX_TRANSFER_FEE = 50000
+// AssetScale is a UInt8.
+const MAX_ASSET_SCALE = 255
 
 /**
  * Transaction Flags for an MPTokenIssuanceCreate Transaction.
@@ -284,9 +288,13 @@ export function validateMPTokenIssuanceCreate(
 ): void {
   validateBaseTransaction(tx)
   validateOptionalField(tx, 'MaximumAmount', isString)
-  validateOptionalField(tx, 'MPTokenMetadata', isString)
+  validateOptionalField(tx, 'MPTokenMetadata', isHexStringOrEmpty)
   validateOptionalField(tx, 'TransferFee', isNumber)
-  validateOptionalField(tx, 'AssetScale', isNumber)
+  validateOptionalField(
+    tx,
+    'AssetScale',
+    isNumberWithBounds(0, MAX_ASSET_SCALE),
+  )
   validateOptionalField(tx, 'ImmutableFlags', isNumber)
   validateOptionalField(tx, 'DomainID', isDomainID)
 
@@ -314,6 +322,12 @@ export function validateMPTokenIssuanceCreate(
     }
   }
 
+  if (tx.MPTokenMetadata === '') {
+    throw new ValidationError(
+      'MPTokenIssuanceCreate: MPTokenMetadata must not be empty string',
+    )
+  }
+
   if (
     typeof tx.MPTokenMetadata === 'string' &&
     (!isHex(tx.MPTokenMetadata) ||
@@ -324,7 +338,7 @@ export function validateMPTokenIssuanceCreate(
     )
   }
 
-  if (typeof tx.MaximumAmount === 'string') {
+  if (isString(tx.MaximumAmount)) {
     if (!INTEGER_SANITY_CHECK.exec(tx.MaximumAmount)) {
       throw new ValidationError('MPTokenIssuanceCreate: Invalid MaximumAmount')
     } else if (
@@ -337,7 +351,7 @@ export function validateMPTokenIssuanceCreate(
     }
   }
 
-  if (typeof tx.TransferFee === 'number') {
+  if (isNumber(tx.TransferFee)) {
     const flags: number | MPTokenIssuanceCreateFlagsInterface = tx.Flags ?? 0
     const isTfMPTCanTransfer =
       typeof flags === 'number'

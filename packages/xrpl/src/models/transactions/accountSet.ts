@@ -5,10 +5,11 @@ import {
   BaseTransaction,
   GlobalFlagsInterface,
   isAccount,
+  isHexStringOrEmpty,
   isNumber,
+  isNumberWithBounds,
   validateBaseTransaction,
   validateOptionalField,
-  isHexString,
 } from './common'
 
 /**
@@ -170,6 +171,13 @@ export interface AccountSet extends BaseTransaction {
 const MIN_TICK_SIZE = 3
 const MAX_TICK_SIZE = 15
 
+const isTickSizeInRange = isNumberWithBounds(MIN_TICK_SIZE, MAX_TICK_SIZE)
+
+// 0 disables the tick size.
+function isTickSize(inp: unknown): inp is number {
+  return inp === 0 || isTickSizeInRange(inp)
+}
+
 /**
  * Verify the form and type of an AccountSet at runtime.
  *
@@ -181,32 +189,35 @@ export function validateAccountSet(tx: Record<string, unknown>): void {
 
   validateOptionalField(tx, 'NFTokenMinter', isAccount)
 
-  validateOptionalField(tx, 'ClearFlag', isNumber)
   if (tx.ClearFlag !== undefined) {
+    if (typeof tx.ClearFlag !== 'number') {
+      throw new ValidationError(
+        'AccountSet: invalid field ClearFlag, expected a valid number',
+      )
+    }
     if (!Object.values(AccountSetAsfFlags).includes(tx.ClearFlag)) {
-      throw new ValidationError('AccountSet: invalid ClearFlag')
+      throw new ValidationError('AccountSet: invalid ClearFlag value')
     }
   }
 
-  validateOptionalField(tx, 'Domain', isHexString)
-  validateOptionalField(tx, 'EmailHash', isHexString)
-  validateOptionalField(tx, 'MessageKey', isHexString)
-  validateOptionalField(tx, 'SetFlag', isNumber)
+  validateOptionalField(tx, 'Domain', isHexStringOrEmpty)
+  validateOptionalField(tx, 'EmailHash', isHexStringOrEmpty)
+  validateOptionalField(tx, 'MessageKey', isHexStringOrEmpty)
+
   if (tx.SetFlag !== undefined) {
+    if (typeof tx.SetFlag !== 'number') {
+      throw new ValidationError(
+        'AccountSet: invalid field SetFlag, expected a valid number',
+      )
+    }
     if (!Object.values(AccountSetAsfFlags).includes(tx.SetFlag)) {
-      throw new ValidationError('AccountSet: invalid SetFlag')
+      throw new ValidationError('AccountSet: invalid SetFlag value')
     }
   }
 
   validateOptionalField(tx, 'TransferRate', isNumber)
 
-  validateOptionalField(tx, 'TickSize', isNumber)
-  if (tx.TickSize !== undefined) {
-    if (
-      tx.TickSize !== 0 &&
-      (tx.TickSize < MIN_TICK_SIZE || tx.TickSize > MAX_TICK_SIZE)
-    ) {
-      throw new ValidationError('AccountSet: invalid TickSize')
-    }
-  }
+  validateOptionalField(tx, 'TickSize', isTickSize, {
+    invalidMessage: 'expected a valid number',
+  })
 }

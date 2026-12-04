@@ -33,19 +33,37 @@ describe('DIDSet', function () {
   it('throws w/ invalid Data', function () {
     tx.Data = 123
 
-    assertInvalid(tx, 'DIDSet: invalid field Data')
+    assertInvalid(tx, 'DIDSet: invalid field Data, expected a valid hex string')
   })
 
   it('throws w/ invalid DIDDocument', function () {
     tx.DIDDocument = 123
 
-    assertInvalid(tx, 'DIDSet: invalid field DIDDocument')
+    assertInvalid(
+      tx,
+      'DIDSet: invalid field DIDDocument, expected a valid hex string',
+    )
   })
 
   it('throws w/ invalid URI', function () {
     tx.URI = 123
 
-    assertInvalid(tx, 'DIDSet: invalid field URI')
+    assertInvalid(tx, 'DIDSet: invalid field URI, expected a valid hex string')
+  })
+
+  it('verifies DIDSet that clears one field', function () {
+    tx.URI = ''
+    assertValid(tx)
+  })
+
+  it('throws w/ all fields empty', function () {
+    tx.Data = ''
+    tx.DIDDocument = ''
+    tx.URI = ''
+    assertInvalid(
+      tx,
+      'DIDSet: `Data`, `DIDDocument`, and `URI` cannot all be empty',
+    )
   })
 
   it('throws w/ empty DID', function () {
@@ -61,16 +79,19 @@ describe('DIDSet', function () {
 
   it(`throws w/ non-hex Data`, function () {
     tx.Data = 'not hex'
-    assertInvalid(tx, 'DIDSet: invalid field Data')
+    assertInvalid(tx, 'DIDSet: invalid field Data, expected a valid hex string')
   })
 
   it(`throws w/ non-hex DIDDocument`, function () {
     tx.DIDDocument = 'not hex'
-    assertInvalid(tx, 'DIDSet: invalid field DIDDocument')
+    assertInvalid(
+      tx,
+      'DIDSet: invalid field DIDDocument, expected a valid hex string',
+    )
   })
 
   it(`throws w/ non-hex URI`, function () {
     tx.URI = 'not hex'
-    assertInvalid(tx, 'DIDSet: invalid field URI')
+    assertInvalid(tx, 'DIDSet: invalid field URI, expected a valid hex string')
   })
 })

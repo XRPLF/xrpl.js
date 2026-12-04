@@ -1,5 +1,4 @@
 import { ValidationError } from '../../errors'
-import { isHex } from '../utils'
 
 import {
   BaseTransaction,
@@ -10,7 +9,6 @@ import {
   XRPLNumber,
   isXRPLNumber,
   isHexString,
-  isString,
 } from './common'
 
 /**
@@ -53,15 +51,12 @@ export function validateVaultSet(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
   validateRequiredField(tx, 'VaultID', isHexString)
-  validateOptionalField(tx, 'Data', isString)
+  validateOptionalField(tx, 'Data', isHexString)
   validateOptionalField(tx, 'AssetsMaximum', isXRPLNumber)
   validateOptionalField(tx, 'DomainID', isHexString)
 
   if (tx.Data !== undefined) {
     const dataHex = tx.Data
-    if (!isHex(dataHex)) {
-      throw new ValidationError('VaultSet: Data must be a valid hex string')
-    }
     const dataByteLength = dataHex.length / 2
     if (dataByteLength > VAULT_DATA_MAX_BYTE_LENGTH) {
       throw new ValidationError(

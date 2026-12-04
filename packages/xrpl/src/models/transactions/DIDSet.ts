@@ -2,14 +2,14 @@ import { ValidationError } from '../../errors'
 
 import {
   BaseTransaction,
+  isHexStringOrEmpty,
   validateBaseTransaction,
   validateOptionalField,
-  isHexString,
 } from './common'
 
-// TODO: add docs
-
 /**
+ * Creates a new DID ledger entry or updates the fields of an existing one.
+ *
  * @category Transaction Models
  */
 export interface DIDSet extends BaseTransaction {
@@ -31,11 +31,11 @@ export interface DIDSet extends BaseTransaction {
 export function validateDIDSet(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
-  validateOptionalField(tx, 'Data', isHexString)
+  validateOptionalField(tx, 'Data', isHexStringOrEmpty)
 
-  validateOptionalField(tx, 'DIDDocument', isHexString)
+  validateOptionalField(tx, 'DIDDocument', isHexStringOrEmpty)
 
-  validateOptionalField(tx, 'URI', isHexString)
+  validateOptionalField(tx, 'URI', isHexStringOrEmpty)
 
   if (
     tx.Data === undefined &&
@@ -44,6 +44,12 @@ export function validateDIDSet(tx: Record<string, unknown>): void {
   ) {
     throw new ValidationError(
       'DIDSet: Must have at least one of `Data`, `DIDDocument`, and `URI`',
+    )
+  }
+
+  if (tx.Data === '' && tx.DIDDocument === '' && tx.URI === '') {
+    throw new ValidationError(
+      'DIDSet: `Data`, `DIDDocument`, and `URI` cannot all be empty',
     )
   }
 }

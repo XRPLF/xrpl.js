@@ -4,8 +4,8 @@ import {
   BaseTransaction,
   validateBaseTransaction,
   validateRequiredField,
-  isAmount,
   isHexString,
+  isAmount,
 } from './common'
 
 /**

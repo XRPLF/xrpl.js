@@ -41,18 +41,34 @@ describe('EscrowCancel', function () {
   it(`Invalid EscrowCancel missing offerSequence`, function () {
     delete cancel.OfferSequence
 
-    assertInvalid(cancel, 'EscrowCancel: missing OfferSequence')
+    assertInvalid(cancel, 'EscrowCancel: missing field OfferSequence')
   })
 
   it(`Invalid Owner`, function () {
     cancel.Owner = 10
 
-    assertInvalid(cancel, 'EscrowCancel: invalid field Owner')
+    assertInvalid(
+      cancel,
+      'EscrowCancel: invalid field Owner, expected a valid account address',
+    )
   })
 
   it(`Invalid OfferSequence`, function () {
     cancel.OfferSequence = 'random'
 
-    assertInvalid(cancel, 'EscrowCancel: OfferSequence must be a number')
+    assertInvalid(
+      cancel,
+      'EscrowCancel: invalid field OfferSequence, expected a valid number',
+    )
+  })
+
+  it(`throws w/ a signed or exponent OfferSequence string`, function () {
+    for (const offerSequence of ['-7', '7e1', '0x7', ' 7']) {
+      cancel.OfferSequence = offerSequence
+      assertInvalid(
+        cancel,
+        'EscrowCancel: invalid field OfferSequence, expected a valid number',
+      )
+    }
   })
 })

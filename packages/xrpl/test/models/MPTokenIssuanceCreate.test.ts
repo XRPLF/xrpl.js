@@ -1,4 +1,4 @@
-import { stringToHex } from '@xrplf/isomorphic/src/utils'
+import { stringToHex } from '@xrplf/isomorphic/utils'
 
 import { MPTokenIssuanceCreateFlags, MPTokenMetadata } from '../../src'
 import {
@@ -6,10 +6,7 @@ import {
   tifMPTokenIssuanceImmutableMask,
   validateMPTokenIssuanceCreate,
 } from '../../src/models/transactions/MPTokenIssuanceCreate'
-import {
-  MAX_MPT_META_BYTE_LENGTH,
-  MPT_META_WARNING_HEADER,
-} from '../../src/models/utils/mptokenMetadata'
+import { MPT_META_WARNING_HEADER } from '../../src/models/utils/mptokenMetadata'
 import { assertTxIsValid, assertTxValidationError } from '../testUtils'
 
 const assertValid = (tx: any): void =>
@@ -70,7 +67,7 @@ describe('MPTokenIssuanceCreate', function () {
 
     assertInvalid(
       invalid,
-      `MPTokenIssuanceCreate: MPTokenMetadata (hex format) must be non-empty and no more than ${MAX_MPT_META_BYTE_LENGTH} bytes.`,
+      `MPTokenIssuanceCreate: MPTokenMetadata must not be empty string`,
     )
   })
 
@@ -84,7 +81,7 @@ describe('MPTokenIssuanceCreate', function () {
 
     assertInvalid(
       invalid,
-      `MPTokenIssuanceCreate: MPTokenMetadata (hex format) must be non-empty and no more than ${MAX_MPT_META_BYTE_LENGTH} bytes.`,
+      'MPTokenIssuanceCreate: invalid field MPTokenMetadata, expected a valid hex string',
     )
   })
 
@@ -112,6 +109,28 @@ describe('MPTokenIssuanceCreate', function () {
     } as any
 
     assertInvalid(invalid, 'MPTokenIssuanceCreate: Invalid MaximumAmount')
+  })
+
+  it(`throws w/ negative AssetScale`, function () {
+    const invalid = {
+      TransactionType: 'MPTokenIssuanceCreate',
+      Account: 'rWYkbWkCeg8dP6rXALnjgZSjjLyih5NXm',
+      AssetScale: -1,
+    } as any
+
+    assertInvalid(
+      invalid,
+      'MPTokenIssuanceCreate: invalid field AssetScale, expected a valid number',
+    )
+  })
+
+  it(`verifies valid MPTokenIssuanceCreate w/ TransferFee 0 and no tfMPTCanTransfer`, function () {
+    // rippled requires tfMPTCanTransfer only for a non-zero TransferFee.
+    assertValid({
+      TransactionType: 'MPTokenIssuanceCreate',
+      Account: 'rWYkbWkCeg8dP6rXALnjgZSjjLyih5NXm',
+      TransferFee: 0,
+    } as any)
   })
 
   it(`throws w/ Invalid TransferFee`, function () {
