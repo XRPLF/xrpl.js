@@ -90,7 +90,7 @@ The infosec review is skipped only when both hold: `npmjs_dist_tag` is not `late
 - Validate inputs.
 - Selects the packages whose version on the release branch is not on npm yet (or the ones listed in `package_name`), using `.github/scripts/release-plan.mjs` from `main`.
 - Orders them so that each package is published after the packages it depends on, read from each `package.json`.
-- Stops before any tests if a version is not above the highest stable version on npm, a dependency range does not include the version on the branch, or a package needs one that is neither on npm nor in the run.
+- Stops before any tests if a version is not above the highest stable version on npm (with `npmjs_dist_tag=latest` only; a backport under another tag can be lower), a dependency range does not include the version on the branch, or a package needs one that is neither on npm nor in the run.
 
 ---
 
