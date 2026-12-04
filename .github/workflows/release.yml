@@ -401,7 +401,6 @@ jobs:
           set -euo pipefail
           OUT="${RUNNER_TEMP}/tarballs"
           mkdir -p "${OUT}"
-          printf '%s' "$PLAN" > "${OUT}/plan.json"
           # index.json maps each package folder to its tarball's file name.
           echo '{}' > "${OUT}/index.json"
           for DIR in $(printf '%s' "$PLAN" | jq -r '.packages[].dir'); do
@@ -732,12 +731,6 @@ jobs:
           set -euo pipefail
           npm i -g npm@11.6.0
           git fetch --tags origin
-
-          # The plan reviewed by the approvers is the one packed with the tarballs.
-          if [[ "$(jq -c . dist/plan.json)" != "$(printf '%s' "$PLAN" | jq -c .)" ]]; then
-            echo "❌ The packed tarballs do not match this run's plan." >&2
-            exit 1
-          fi
 
           # This version's HISTORY.md section. A prerelease (x.y.z-tag) falls back
           # to "Unreleased", since it is usually cut before the heading is

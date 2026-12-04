@@ -123,7 +123,7 @@ The infosec review is skipped only when both hold: `npmjs_dist_tag` is not `late
 ### 5. **Release Stage**
 - Requires manual approval from the infosec team (set up through the `official-release` **GitHub Environment**), except for a beta release with a prerelease version, which runs in the `beta-release` environment with no further approval.
 - Downloads the built package tarballs.
-- For each package, in order: publishes it to the public npm registry, creates the `<package_name>@<version>` tag, and creates its GitHub Release. If xrpl is in the run, its release is marked "Latest".
+- For each package, in order: publishes it to the public npm registry, creates the `<package_name>@<version>` tag, and creates its GitHub Release. The last package in the run (xrpl, when it is in the run) is marked "Latest".
 - Posts success or failure notifications to Slack.
 
 ---

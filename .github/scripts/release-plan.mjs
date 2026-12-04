@@ -45,11 +45,7 @@ for (const dir of readdirSync("packages").sort()) {
     name: pkg.name,
     version: pkg.version,
     tag: `${dir}@${pkg.version}`,
-    deps: {
-      ...pkg.dependencies,
-      ...pkg.peerDependencies,
-      ...pkg.optionalDependencies,
-    },
+    deps: pkg.dependencies ?? {},
   });
 }
 const internalDeps = (pkg) =>
@@ -193,14 +189,13 @@ const summary =
     : xrpl
       ? `xrpl ${xrpl.version} and ${ordered.length - 1} other package${ordered.length > 2 ? "s" : ""}`
       : `${ordered.length} packages`;
-// GitHub's "Latest" badge: xrpl if it is in the run, else the last package.
-const latest = IS_BETA ? null : (xrpl ?? ordered.at(-1));
+// GitHub's "Latest" badge goes to the last package in the run (xrpl when it is
+// in the run, since it depends on every other package).
+const latest = IS_BETA ? null : ordered.at(-1);
 
 console.log(
   JSON.stringify(
     {
-      dist_tag: DIST_TAG,
-      is_beta: IS_BETA,
       // The sec review is skipped only if every package is a prerelease
       // published under a non-'latest' tag.
       skip_sec_review:
