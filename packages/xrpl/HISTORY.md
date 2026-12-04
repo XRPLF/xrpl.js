@@ -6,6 +6,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ### Added
 * `ECDSA.dilithium`, for `Wallet.generate` and for `Wallet.fromSeed` with `algorithm`. These keys work only on a network where the Quantum amendment of XRPLF/rippled#8815 is enabled.
+* `ECDSA.uov`, for UOV keys: a UOV `Wallet` signs with its 21-byte account reference as `SigningPubKey` and holds its 46,593-byte key form in `keyForm`. The `PQKeySet` transaction publishes a key form (`PQPublicKey`, with an optional `PQKeySignature`) or deletes a key (`PQKeyID`); `autofill` adds one drop for each byte of `PQPublicKey` to its fee. These need the QuantumUOV amendment.
 
 ## 5.4.0 (2026-12-02)
 

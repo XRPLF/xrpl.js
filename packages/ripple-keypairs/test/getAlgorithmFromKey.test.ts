@@ -66,6 +66,7 @@ describe('getAlgorithmFromKey', () => {
         ecdsa-secp256k1   - Prefix: 0x00   Length: 33 bytes
         ed25519           - Prefix: 0xed   Length: 33 bytes
         dilithium         - Prefix: None   Length: 2560 bytes
+        uov               - Prefix: 0xf0   Length: 34 bytes
     `),
         )
       }
@@ -94,6 +95,9 @@ describe('getAlgorithmFromKey', () => {
       ecdsa-secp256k1   - Prefix: 0x03   Length: 33 bytes
       ecdsa-secp256k1   - Prefix: 0x04   Length: 65 bytes
       dilithium         - Prefix: None   Length: 1312 bytes
+      uov               - Prefix: 0xf0   Length: 46593 bytes
+      uov               - Prefix: 0xf1   Length: 21 bytes
+      uov               - Prefix: 0xf2   Length: 33 bytes
     `),
         )
       }

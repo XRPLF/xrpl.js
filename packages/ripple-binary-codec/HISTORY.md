@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+* Definitions for UOV keys of the QuantumUOV amendment: the `PQKeySet` transaction (96), the `PQPublicKey` ledger entry (0x0092), the fields `PQPublicKeyType`, `PQPublicKeyData`, `PQPublicKey`, `PQKeySignature` (not signed) and `PQKeyID`, and `terNO_PQ_KEY`.
+* Note (branch xrplf/alphanet-quantum-uov): the UOV entries above carry the XRPLF/rippled `xrplf/uov` numbers. The rippled branch `xrplf/alphanet-quantum-uov` renumbers them, and `definitions.json` is to be written again from that branch's `server_definitions`.
+
 ## 2.11.1 (2026-12-02)
 
 ### Fixed

@@ -20,6 +20,16 @@ import {
 import secp256k1 from './signing-schemes/secp256k1'
 import ed25519 from './signing-schemes/ed25519'
 import dilithium from './signing-schemes/dilithium'
+import uov, {
+  UOV_ACCOUNT_REFERENCE_BYTES,
+  UOV_ACCOUNT_REFERENCE_PREFIX,
+  UOV_KEY_FORM_BYTES,
+  UOV_VALIDATOR_REFERENCE_BYTES,
+  UOV_VALIDATOR_REFERENCE_PREFIX,
+  deriveUovKeypair,
+  isKeyForm,
+  uovValidatorReference,
+} from './signing-schemes/uov'
 
 const SEED_ENTROPY_LENGTH_BYTES = 16
 
@@ -43,7 +53,7 @@ function isUint8Array(value: unknown): value is Uint8Array {
 }
 
 function getSigningScheme(algorithm: Algorithm): SigningScheme {
-  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519, dilithium }
+  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519, dilithium, uov }
   return schemes[algorithm]
 }
 
@@ -51,6 +61,7 @@ const VALID_ALGORITHMS: Algorithm[] = [
   'ecdsa-secp256k1',
   'ed25519',
   'dilithium',
+  'uov',
 ]
 
 function generateSeed(
@@ -78,9 +89,11 @@ function generateSeed(
     `entropy must be exactly ${SEED_ENTROPY_LENGTH_BYTES} bytes`,
   )
   const entropy = supplied ?? randomBytes(SEED_ENTROPY_LENGTH_BYTES)
-  // xrpld encodes a Dilithium seed as a family seed, like secp256k1
+  // xrpld encodes a Dilithium or UOV seed as a family seed, like secp256k1
   const type =
-    options.algorithm === 'ecdsa-secp256k1' || options.algorithm === 'dilithium'
+    options.algorithm === 'ecdsa-secp256k1' ||
+    options.algorithm === 'dilithium' ||
+    options.algorithm === 'uov'
       ? 'secp256k1'
       : 'ed25519'
   return encodeSeed(entropy, type)
@@ -97,15 +110,19 @@ function deriveKeypair(
   const decoded = decodeSeed(seed)
   const proposedAlgorithm = options?.algorithm ?? decoded.type
   const algorithm: Algorithm =
-    proposedAlgorithm === 'ed25519' || proposedAlgorithm === 'dilithium'
+    proposedAlgorithm === 'ed25519' ||
+    proposedAlgorithm === 'dilithium' ||
+    proposedAlgorithm === 'uov'
       ? proposedAlgorithm
       : 'ecdsa-secp256k1'
   const scheme = getSigningScheme(algorithm)
   const keypair = scheme.deriveKeypair(decoded.bytes, options)
   const messageToVerify = Sha512.half('This test message should verify.')
   const signature = scheme.sign(messageToVerify, keypair.privateKey)
+  // A UOV public key is an account reference; its key form verifies
+  const verifyingKey = keypair.keyForm ?? keypair.publicKey
   /* istanbul ignore if */
-  if (!scheme.verify(messageToVerify, signature, keypair.publicKey)) {
+  if (!scheme.verify(messageToVerify, signature, verifyingKey)) {
     throw new Error('derived keypair did not generate verifiable signature')
   }
   return keypair
@@ -138,10 +155,58 @@ function deriveAddressFromBytes(publicKeyBytes: Uint8Array): string {
 }
 
 function deriveAddress(publicKey: string): string {
-  return deriveAddressFromBytes(hexToBytes(publicKey))
+  const bytes = hexToBytes(publicKey)
+  // The AccountID of a UOV account reference is its key id
+  if (
+    bytes.length === UOV_ACCOUNT_REFERENCE_BYTES &&
+    bytes[0] === UOV_ACCOUNT_REFERENCE_PREFIX
+  ) {
+    return encodeAccountID(bytes.subarray(1))
+  }
+  // A UOV validator reference names a validator key, not an account
+  assert.ok(
+    bytes.length !== UOV_VALIDATOR_REFERENCE_BYTES ||
+      bytes[0] !== UOV_VALIDATOR_REFERENCE_PREFIX,
+    'a UOV validator reference has no account address',
+  )
+  return deriveAddressFromBytes(bytes)
 }
 
+/**
+ * Derives an address from a node public key. The two kinds of key give two
+ * different kinds of value:
+ *
+ * - A classical node public key (Base58) is read as a secp256k1 public
+ *   generator. The result is the address of the account public key derived
+ *   from that generator (accountPublicFromPublicGenerator), as before.
+ * - A UOV validator key (hex key form, or the hex 33-byte 0xF2 validator
+ *   reference) gives xrpld's NodeID of the validator: calcNodeID of the
+ *   reference, RIPEMD-160 of SHA-256 of the reference, encoded as an address.
+ *   It is not the address of an account, and no generator is involved.
+ *
+ * @param publicKey - A Base58 node public key, a hex UOV key form, or a hex
+ * UOV validator reference.
+ * @returns The derived address, as described above.
+ * @throws When a 46,593-byte key is not a UOV key form, or the key is not a
+ * valid node public key.
+ */
 function deriveNodeAddress(publicKey: string): string {
+  // A UOV validator key has no Base58 form: it comes as the hex key form or
+  // its 33-byte validator reference. Its node ID is xrpld's calcNodeID of the
+  // reference: RIPEMD-160 of SHA-256 of the reference.
+  if (publicKey.length === UOV_KEY_FORM_BYTES * 2) {
+    assert.ok(
+      isKeyForm(hexToBytes(publicKey)),
+      'node public key must be a UOV key form',
+    )
+    return deriveAddressFromBytes(hexToBytes(uovValidatorReference(publicKey)))
+  }
+  if (publicKey.length === UOV_VALIDATOR_REFERENCE_BYTES * 2) {
+    const reference = hexToBytes(publicKey)
+    if (reference[0] === UOV_VALIDATOR_REFERENCE_PREFIX) {
+      return deriveAddressFromBytes(reference)
+    }
+  }
   const generatorBytes = decodeNodePublic(publicKey)
   const accountPublicBytes = accountPublicFromPublicGenerator(generatorBytes)
   return deriveAddressFromBytes(accountPublicBytes)
@@ -155,5 +220,7 @@ export {
   deriveAddress,
   deriveNodeAddress,
   decodeSeed,
+  deriveUovKeypair,
+  uovValidatorReference,
   type Algorithm,
 }

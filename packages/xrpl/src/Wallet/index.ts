@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the Wallet class and its key derivations */
 import { HDKey } from '@scure/bip32'
 import { mnemonicToSeedSync, validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
@@ -83,6 +84,12 @@ export class Wallet {
   public readonly privateKey: string
   public readonly classicAddress: string
   public readonly seed?: string
+  /**
+   * The key form of a UOV wallet (0xF0 0x01 and the key, as hex): the key a
+   * PQKeySet publishes and the key that verifies. Its publicKey is the 21-byte
+   * account reference, which signs.
+   */
+  public readonly keyForm?: string
 
   /**
    * Creates a new Wallet.
@@ -92,6 +99,7 @@ export class Wallet {
    * @param opts - (Optional) Options to initialize a Wallet.
    * @param opts.masterAddress - Include if a Wallet uses a Regular Key Pair. It must be the master address of the account.
    * @param opts.seed - The seed used to derive the account keys.
+   * @param opts.keyForm - The key form of a UOV wallet.
    */
   public constructor(
     publicKey: string,
@@ -99,6 +107,7 @@ export class Wallet {
     opts: {
       masterAddress?: string
       seed?: string
+      keyForm?: string
     } = {},
   ) {
     this.publicKey = publicKey
@@ -107,6 +116,7 @@ export class Wallet {
       ? ensureClassicAddress(opts.masterAddress)
       : deriveAddress(publicKey)
     this.seed = opts.seed
+    this.keyForm = opts.keyForm
   }
 
   /**
@@ -223,7 +233,8 @@ export class Wallet {
    * @param opts.mnemonicEncoding - If set to 'rfc1751', this interprets the mnemonic as a rippled RFC1751 mnemonic like
    *                          `wallet_propose` generates in rippled. Otherwise the function defaults to bip39 decoding.
    * @param opts.algorithm - Only used if opts.mnemonicEncoding is 'rfc1751'. Allows the mnemonic to generate its
-   *                         secp256k1 seed, its ed25519 seed or its Dilithium seed (a family seed, as for secp256k1).
+   *                         secp256k1 seed, its ed25519 seed, its Dilithium seed or its UOV seed (both family seeds,
+   *                         as for secp256k1).
    *                         By default, it will generate the ed25519 seed.
    * @returns A Wallet derived from a mnemonic.
    * @throws ValidationError if unable to derive private key from mnemonic input.
@@ -279,9 +290,11 @@ export class Wallet {
     opts: { masterAddress?: string; algorithm?: ECDSA },
   ): Wallet {
     const seed = rfc1751MnemonicToKey(mnemonic)
-    // xrpld encodes a Dilithium seed as a family seed, like secp256k1
+    // xrpld encodes a Dilithium or UOV seed as a family seed, like secp256k1
     const encodeAlgorithm =
-      opts.algorithm === ECDSA.secp256k1 || opts.algorithm === ECDSA.dilithium
+      opts.algorithm === ECDSA.secp256k1 ||
+      opts.algorithm === ECDSA.dilithium ||
+      opts.algorithm === ECDSA.uov
         ? 'secp256k1'
         : 'ed25519'
     const encodedSeed = encodeSeed(seed, encodeAlgorithm)
@@ -305,12 +318,13 @@ export class Wallet {
     seed: string,
     opts: { masterAddress?: string; algorithm?: ECDSA } = {},
   ): Wallet {
-    const { publicKey, privateKey } = deriveKeypair(seed, {
+    const { publicKey, privateKey, keyForm } = deriveKeypair(seed, {
       algorithm: opts.algorithm,
     })
     return new Wallet(publicKey, privateKey, {
       seed,
       masterAddress: opts.masterAddress,
+      keyForm,
     })
   }
 
@@ -467,7 +481,8 @@ export class Wallet {
    * @throws {Error} Transaction is missing a signature, TxnSignature
    */
   public verifyTransaction(signedTransaction: Transaction | string): boolean {
-    return verifySignature(signedTransaction, this.publicKey)
+    // A UOV publicKey is an account reference; its key form verifies
+    return verifySignature(signedTransaction, this.keyForm ?? this.publicKey)
   }
 
   /**

@@ -126,6 +126,7 @@ import {
   PermissionedDomainSet,
   validatePermissionedDomainSet,
 } from './permissionedDomainSet'
+import { PQKeySet, validatePQKeySet } from './pqKeySet'
 import { SetFee } from './setFee'
 import { SetRegularKey, validateSetRegularKey } from './setRegularKey'
 import { SignerListSet, validateSignerListSet } from './signerListSet'
@@ -234,6 +235,7 @@ export type SubmittableTransaction =
   | PaymentChannelFund
   | PermissionedDomainSet
   | PermissionedDomainDelete
+  | PQKeySet
   | SetRegularKey
   | SignerListSet
   | SponsorshipSet
@@ -552,6 +554,10 @@ export function validate(transaction: Record<string, unknown>): void {
 
     case 'PermissionedDomainDelete':
       validatePermissionedDomainDelete(tx)
+      break
+
+    case 'PQKeySet':
+      validatePQKeySet(tx)
       break
 
     case 'SetRegularKey':

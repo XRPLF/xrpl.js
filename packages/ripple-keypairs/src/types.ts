@@ -1,10 +1,12 @@
 export type HexString = string
-export type Algorithm = 'ecdsa-secp256k1' | 'ed25519' | 'dilithium'
+export type Algorithm = 'ecdsa-secp256k1' | 'ed25519' | 'dilithium' | 'uov'
 export type KeyType = 'private' | 'public'
 
 export interface KeyPair {
   privateKey: HexString
   publicKey: HexString
+  // UOV only: the key form, which verifies; publicKey is its account reference
+  keyForm?: HexString
 }
 
 export interface DeriveKeyPairOptions {

@@ -125,6 +125,33 @@ export async function isAmendmentEnabled(
   }
 }
 
+/**
+ * Checks if the server knows an amendment, enabled or not.
+ *
+ * A standalone server lists the amendments of its `[features]` as not enabled,
+ * though their rules are in force, so a test that needs a new amendment checks
+ * that the server knows it.
+ *
+ * @param client - The XRPL client.
+ * @param amendmentName - The name of the amendment to look for (e.g., 'QuantumUOV').
+ * @returns True if the server lists the amendment, false otherwise.
+ */
+export async function isAmendmentKnown(
+  client: Client,
+  amendmentName: string,
+): Promise<boolean> {
+  try {
+    const featureResponse = await client.request({
+      command: 'feature',
+    })
+    return Object.values(featureResponse.result.features).some(
+      (feature) => feature.name === amendmentName,
+    )
+  } catch (error) {
+    return false
+  }
+}
+
 export async function submitTransaction({
   client,
   transaction,
