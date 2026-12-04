@@ -131,7 +131,10 @@ jobs:
         with:
           ref: main
           path: release-tools
-          sparse-checkout: .github/scripts
+          # Not cone mode: cone mode also checks out the root package.json,
+          # and the npm install below would then install every devDependency.
+          sparse-checkout: .github/scripts/
+          sparse-checkout-cone-mode: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
