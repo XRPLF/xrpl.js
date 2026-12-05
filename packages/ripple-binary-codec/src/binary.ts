@@ -132,6 +132,25 @@ interface ClaimObject extends JsonObject {
 }
 
 /**
+ * Parse a payment channel claim amount, in drops, into a bigint.
+ *
+ * @param amount A non-negative integer, as a base 10 string or a number
+ * @returns The amount as a bigint
+ * @throws If amount is not a non-negative integer
+ */
+function parseClaimAmount(amount: string | number): bigint {
+  if (typeof amount === 'number' && Number.isInteger(amount) && amount >= 0) {
+    return BigInt(amount)
+  }
+  if (typeof amount === 'string' && /^[0-9]+$/.test(amount)) {
+    return BigInt(amount)
+  }
+  throw new Error(
+    `Claim amount ${String(amount)} must be a non-negative integer in drops`,
+  )
+}
+
+/**
  * Serialize a signingClaim
  *
  * @param claim A claim object to serialize
@@ -139,7 +158,7 @@ interface ClaimObject extends JsonObject {
  * @returns the serialized object with appropriate prefix
  */
 function signingClaimData(claim: ClaimObject): Uint8Array {
-  const num = BigInt(String(claim.amount))
+  const num = parseClaimAmount(claim.amount)
   const prefix = HashPrefix.paymentChannelClaim
   const channel = coreTypes.Hash256.from(claim.channel).toBytes()
   const amount = coreTypes.UInt64.from(num).toBytes()
