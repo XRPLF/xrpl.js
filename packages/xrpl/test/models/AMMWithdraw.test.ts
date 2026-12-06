@@ -109,19 +109,21 @@ describe('AMMWithdraw', function () {
     assertInvalid(withdraw, errorMessage)
   })
 
-  it(`throws w/ must set Amount with Amount2`, function () {
+  it(`requires Amount for tfTwoAsset`, function () {
     withdraw.Amount2 = {
       currency: 'ETH',
       issuer: 'rP9jPyP5kyvFRb6ZiRghAGw5u8SGAmU4bd',
       value: '2.5',
     }
-    const errorMessage = 'AMMWithdraw: must set Amount with Amount2'
+    withdraw.Flags = AMMWithdrawFlags.tfTwoAsset
+    const errorMessage = 'AMMWithdraw: tfTwoAsset requires Amount'
     assertInvalid(withdraw, errorMessage)
   })
 
-  it(`throws w/ must set Amount with EPrice`, function () {
+  it(`requires Amount for tfLimitLPToken`, function () {
     withdraw.EPrice = '25'
-    const errorMessage = 'AMMWithdraw: must set Amount with EPrice'
+    withdraw.Flags = AMMWithdrawFlags.tfLimitLPToken
+    const errorMessage = 'AMMWithdraw: tfLimitLPToken requires Amount'
     assertInvalid(withdraw, errorMessage)
   })
 
@@ -149,5 +151,114 @@ describe('AMMWithdraw', function () {
     withdraw.EPrice = 1234
     const errorMessage = 'AMMWithdraw: invalid field EPrice'
     assertInvalid(withdraw, errorMessage)
+  })
+  describe('mode field rules', () => {
+    const values: Record<string, unknown> = {
+      Amount: '1000',
+      Amount2: {
+        currency: 'ETH',
+        issuer: 'rP9jPyP5kyvFRb6ZiRghAGw5u8SGAmU4bd',
+        value: '2.5',
+      },
+      EPrice: '25',
+      LPTokenIn,
+    }
+    const fields = ['Amount', 'Amount2', 'EPrice', 'LPTokenIn']
+    const modes: Array<
+      [keyof typeof AMMWithdrawFlags, number[], string[], string[]]
+    > = [
+      ['tfLPToken', [8], ['LPTokenIn'], ['LPTokenIn']],
+      ['tfWithdrawAll', [0], [], []],
+      ['tfOneAssetWithdrawAll', [1], ['Amount'], ['Amount']],
+      ['tfSingleAsset', [1], ['Amount'], ['Amount']],
+      ['tfTwoAsset', [3], ['Amount', 'Amount2'], ['Amount', 'Amount2']],
+      [
+        'tfOneAssetLPToken',
+        [9],
+        ['Amount', 'LPTokenIn'],
+        ['Amount', 'LPTokenIn'],
+      ],
+      ['tfLimitLPToken', [5], ['Amount', 'EPrice'], ['Amount', 'EPrice']],
+    ]
+
+    it.each(
+      modes.map(([name, accepted, required, allowed]) => ({
+        name,
+        accepted,
+        required,
+        allowed,
+      })),
+    )(
+      'checks every field subset for $name',
+      ({ name, accepted, required, allowed }) => {
+        for (let mask = 0; mask < 2 ** fields.length; mask += 1) {
+          const tx = { ...withdraw, Flags: AMMWithdrawFlags[name] }
+          fields.forEach((field, index) => {
+            if ((mask & (1 << index)) !== 0) {
+              tx[field] = values[field]
+            }
+          })
+          if (accepted.includes(mask)) {
+            assertValid(tx)
+          } else {
+            const missing = required.find((field) => tx[field] === undefined)
+            const forbidden = fields.find(
+              (field) => tx[field] !== undefined && !allowed.includes(field),
+            )
+            let message: string
+            if (missing) {
+              message = `AMMWithdraw: ${name} requires ${missing}`
+            } else {
+              expect(forbidden).toBeDefined()
+              message = `AMMWithdraw: ${String(forbidden)} is not allowed with ${name}`
+            }
+            assertInvalid(tx, message)
+          }
+        }
+      },
+    )
+
+    it.each(modes)(
+      'supports object flags and the global flag with %s',
+      (name, _accepted, required) => {
+        const tx = {
+          ...withdraw,
+          Flags: { [name]: true, tfInnerBatchTxn: true },
+        }
+        required.forEach((field) => {
+          tx[field] = values[field]
+        })
+        assertValid(tx)
+      },
+    )
+
+    it.each([undefined, 0, {}, { tfSingleAsset: false }])(
+      'rejects missing mode %j',
+      (Flags) => {
+        assertInvalid(
+          { ...withdraw, Flags },
+          'AMMWithdraw: exactly one AMM mode is required',
+        )
+      },
+    )
+
+    it('rejects conflicting numeric and object modes', () => {
+      for (const Flags of [
+        AMMWithdrawFlags.tfLPToken | AMMWithdrawFlags.tfSingleAsset,
+        { tfLPToken: true, tfSingleAsset: true },
+      ]) {
+        assertInvalid(
+          { ...withdraw, Flags },
+          'AMMWithdraw: exactly one AMM mode is required',
+        )
+      }
+    })
+
+    it('rejects an unknown object flag', () => {
+      assertInvalid(
+        { ...withdraw, Flags: { tfSingleAsset: true, tfUnknown: true } },
+        'Invalid flag tfUnknown.',
+      )
+    })
   })
 })

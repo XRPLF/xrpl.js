@@ -11,7 +11,7 @@ import {
 } from '../setup'
 
 // Runs only against the isolated standalone server. No live accounts are used.
-describe('AMM draft versus standalone xrpld', () => {
+describe('AMM validation versus standalone xrpld', () => {
   let context: XrplIntegrationTestContext
   let pool: TestAMMPool
   let lpToken: Record<string, unknown>
@@ -34,8 +34,8 @@ describe('AMM draft versus standalone xrpld', () => {
     }
   })
 
-  // eslint-disable-next-line max-statements -- keep the test matrix and assertions together
-  it('compares every mode-specific field subset with server preflight', async () => {
+  // eslint-disable-next-line max-statements, complexity -- keep the test matrix and assertions together
+  it('compares mode-specific fields with server preflight', async () => {
     const modes: Array<[string, number, number[]]> = [
       ['AMMDeposit', AMMDepositFlags.tfLPToken, [8, 11]],
       ['AMMDeposit', AMMDepositFlags.tfSingleAsset, [1, 9]],
@@ -57,6 +57,8 @@ describe('AMM draft versus standalone xrpld', () => {
       successful: 0,
       tec: 0,
     }
+    // eslint-disable-next-line n/no-process-env -- opt-in exhaustive standalone diagnostic
+    const exhaustive = process.env.XRPL_AMM_EXHAUSTIVE === '1'
     for (const [type, flags, accepted] of modes) {
       const isDeposit = type === 'AMMDeposit'
       const fields: Array<[string, unknown]> = [
@@ -66,7 +68,12 @@ describe('AMM draft versus standalone xrpld', () => {
         [isDeposit ? 'LPTokenOut' : 'LPTokenIn', lpToken],
         ...(isDeposit ? [['TradingFee', 12] as [string, unknown]] : []),
       ]
-      for (let mask = 0; mask < 2 ** fields.length; mask += 1) {
+      // Keep every allowed combination, plus missing/all-fields failures.
+      // The complete 304-case comparison remains available as an opt-in check.
+      const masks = exhaustive
+        ? Array.from({ length: 2 ** fields.length }, (_, index) => index)
+        : Array.from(new Set([...accepted, 0, 2 ** fields.length - 1]))
+      for (const mask of masks) {
         const tx: Record<string, unknown> = {
           TransactionType: type,
           Account: pool.testWallet.classicAddress,
@@ -114,7 +121,11 @@ describe('AMM draft versus standalone xrpld', () => {
       }
     }
     assert.equal(counts.valid, 17)
-    assert.equal(counts.invalid, 287)
+    if (exhaustive) {
+      assert.equal(counts.invalid, 287)
+    } else {
+      assert.isAbove(counts.invalid, 0)
+    }
     assert.isAbove(
       counts.successful,
       0,

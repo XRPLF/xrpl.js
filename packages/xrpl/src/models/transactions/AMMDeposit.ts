@@ -1,8 +1,9 @@
 import { ValidationError } from '../../errors'
-import { Amount, Currency, IssuedCurrencyAmount } from '../common'
+import type { Amount, Currency, IssuedCurrencyAmount } from '../common'
+// eslint-disable-next-line import/no-cycle -- shared flag conversion follows MPTokenIssuanceSet
+import { convertTxFlagsToNumber } from '../utils/flags'
 
 import { AMM_MAX_TRADING_FEE } from './AMMCreate'
-// eslint-disable-next-line import/no-cycle -- AMM flag conversion maps transaction types to their flags
 import { validateAMMMode } from './AMMValidation'
 import {
   BaseTransaction,
@@ -14,6 +15,7 @@ import {
   validateOptionalField,
   validateRequiredField,
 } from './common'
+import type { Transaction } from './transaction'
 
 /**
  * Enum representing values for AMMDeposit Transaction Flags.
@@ -98,59 +100,55 @@ export function validateAMMDeposit(tx: Record<string, unknown>): void {
 
   validateRequiredField(tx, 'Asset2', isIssuedCurrency)
 
-  if (tx.Amount2 != null && tx.Amount == null) {
-    throw new ValidationError('AMMDeposit: must set Amount with Amount2')
-  } else if (tx.EPrice != null && tx.Amount == null) {
-    throw new ValidationError('AMMDeposit: must set Amount with EPrice')
-  } else if (tx.LPTokenOut == null && tx.Amount == null) {
-    throw new ValidationError(
-      'AMMDeposit: must set at least LPTokenOut or Amount',
-    )
-  }
-
   validateOptionalField(tx, 'LPTokenOut', isIssuedCurrencyAmount)
   validateOptionalField(tx, 'Amount', isAmount)
   validateOptionalField(tx, 'Amount2', isAmount)
   validateOptionalField(tx, 'EPrice', isAmount)
 
-  const fields = ['Amount', 'Amount2', 'EPrice', 'LPTokenOut', 'TradingFee']
-  validateAMMMode(
-    tx,
-    [
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- validated transaction record
+  const flags = convertTxFlagsToNumber(tx as Transaction)
+  validateAMMMode(tx, flags, {
+    modes: [
       {
+        name: 'tfLPToken',
         flag: AMMDepositFlags.tfLPToken,
         required: ['LPTokenOut'],
         allowed: ['LPTokenOut', 'Amount', 'Amount2'],
         paired: ['Amount', 'Amount2'],
       },
       {
+        name: 'tfSingleAsset',
         flag: AMMDepositFlags.tfSingleAsset,
         required: ['Amount'],
         allowed: ['Amount', 'LPTokenOut'],
       },
       {
+        name: 'tfTwoAsset',
         flag: AMMDepositFlags.tfTwoAsset,
         required: ['Amount', 'Amount2'],
         allowed: ['Amount', 'Amount2', 'LPTokenOut'],
       },
       {
+        name: 'tfOneAssetLPToken',
         flag: AMMDepositFlags.tfOneAssetLPToken,
         required: ['Amount', 'LPTokenOut'],
         allowed: ['Amount', 'LPTokenOut'],
       },
       {
+        name: 'tfLimitLPToken',
         flag: AMMDepositFlags.tfLimitLPToken,
         required: ['Amount', 'EPrice'],
         allowed: ['Amount', 'EPrice'],
       },
       {
+        name: 'tfTwoAssetIfEmpty',
         flag: AMMDepositFlags.tfTwoAssetIfEmpty,
         required: ['Amount', 'Amount2'],
         allowed: ['Amount', 'Amount2', 'TradingFee'],
       },
     ],
-    fields,
-  )
+    fields: ['Amount', 'Amount2', 'EPrice', 'LPTokenOut', 'TradingFee'],
+  })
 
   if (
     tx.TradingFee !== undefined &&
