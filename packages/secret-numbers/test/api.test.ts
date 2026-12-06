@@ -148,6 +148,25 @@ describe('API: XRPL Secret Numbers', () => {
     })
   })
 
+  describe('Account based on entropy, falcon algorithm', () => {
+    // The seed, key and address of ripple-keypairs' falcon vector
+    const account = new Account(
+      hexToBytes('000102030405060708090A0B0C0D0E0F'),
+      'falcon',
+    )
+
+    it('familySeed is a family seed', () => {
+      expect(account.getFamilySeed()).toEqual('sp6JdwovBCsiwnMhXuvZGZtPUoGVj')
+    })
+    it('keypair is the falcon keypair', () => {
+      expect(account.getKeypair().publicKey.slice(0, 10)).toEqual('09759E2569')
+      expect(account.getKeypair().privateKey.length).toBe(1281 * 2)
+    })
+    it('address is derived from the falcon public key', () => {
+      expect(account.getAddress()).toEqual('rEhdoydvjTGJ5L3UQE2vn9Du2nQDNt1gtK')
+    })
+  })
+
   describe('Checksum error', () => {
     const secret = [
       '084677',

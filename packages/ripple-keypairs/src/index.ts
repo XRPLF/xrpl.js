@@ -30,6 +30,7 @@ import uov, {
   isKeyForm,
   uovValidatorReference,
 } from './signing-schemes/uov'
+import falcon from './signing-schemes/falcon'
 
 const SEED_ENTROPY_LENGTH_BYTES = 16
 
@@ -53,7 +54,13 @@ function isUint8Array(value: unknown): value is Uint8Array {
 }
 
 function getSigningScheme(algorithm: Algorithm): SigningScheme {
-  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519, dilithium, uov }
+  const schemes = {
+    'ecdsa-secp256k1': secp256k1,
+    ed25519,
+    dilithium,
+    uov,
+    falcon,
+  }
   return schemes[algorithm]
 }
 
@@ -62,6 +69,7 @@ const VALID_ALGORITHMS: Algorithm[] = [
   'ed25519',
   'dilithium',
   'uov',
+  'falcon',
 ]
 
 function generateSeed(
@@ -89,11 +97,13 @@ function generateSeed(
     `entropy must be exactly ${SEED_ENTROPY_LENGTH_BYTES} bytes`,
   )
   const entropy = supplied ?? randomBytes(SEED_ENTROPY_LENGTH_BYTES)
-  // xrpld encodes a Dilithium or UOV seed as a family seed, like secp256k1
+  // xrpld encodes a Dilithium, UOV or Falcon seed as a family seed, like
+  // secp256k1
   const type =
     options.algorithm === 'ecdsa-secp256k1' ||
     options.algorithm === 'dilithium' ||
-    options.algorithm === 'uov'
+    options.algorithm === 'uov' ||
+    options.algorithm === 'falcon'
       ? 'secp256k1'
       : 'ed25519'
   return encodeSeed(entropy, type)
@@ -112,7 +122,8 @@ function deriveKeypair(
   const algorithm: Algorithm =
     proposedAlgorithm === 'ed25519' ||
     proposedAlgorithm === 'dilithium' ||
-    proposedAlgorithm === 'uov'
+    proposedAlgorithm === 'uov' ||
+    proposedAlgorithm === 'falcon'
       ? proposedAlgorithm
       : 'ecdsa-secp256k1'
   const scheme = getSigningScheme(algorithm)

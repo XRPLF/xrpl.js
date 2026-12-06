@@ -2,10 +2,14 @@
 
 ## Unreleased
 
+### BREAKING CHANGES
+- Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+
 ### Added
 - Dilithium (ML-DSA-44, FIPS 204) keys and signatures through `algorithm: 'dilithium'`. A Dilithium seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'dilithium'`. These keys work only on a network where the Quantum amendment of XRPLF/rippled#8815 is enabled.
 - UOV (OV-Ip with a compressed public key, pqov round 3) keys and signatures through `algorithm: 'uov'`, a TypeScript port of pqov `fac2ec1`. A UOV seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'uov'`. The public key is the 21-byte account reference `0xF1` + key id and signs; `keyForm` is the 46,593-byte key form `0xF0 0x01` + key, which verifies. `deriveUovKeypair` makes the keys of a 32-byte seed and `uovValidatorReference` gives the 33-byte validator reference. These keys work only on a network where the QuantumUOV amendment is enabled.
 - `deriveNodeAddress` takes a UOV validator key as its hex key form or its hex 33-byte `0xF2` validator reference and gives xrpld's NodeID of the validator, `calcNodeID` of the validator reference (RIPEMD-160 of SHA-256 of the reference), as an address. This is a different kind of value from the result for a classical node public key, which is the address of the account public key derived from the key as a generator: the UOV value is not an account address. `deriveAddress` refuses a validator reference.
+- Falcon-512 keys and padded (666-byte) signatures through `algorithm: 'falcon'`. The key comes from Falcon's keygen on SHAKE256("XRPL Falcon-512 key" || seed entropy) to 48 bytes. A Falcon seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'falcon'`. These keys work only on a network where the QuantumFalcon amendment of XRPLF/rippled `xrplf/falcon` is enabled.
 
 ## 3.1.0 (2026-09-11)
 

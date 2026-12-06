@@ -4,8 +4,12 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ## Unreleased
 
+### BREAKING CHANGES
+* Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+
 ### Added
 * `Account` accepts the `dilithium` algorithm of `ripple-keypairs` and derives its keypair with that algorithm. These keys work only on a network where the Quantum amendment of XRPLF/rippled#8815 is enabled.
+* `Account` accepts the `falcon` algorithm of `ripple-keypairs` and derives its keypair with that algorithm. These keys work only on a network where the QuantumFalcon amendment of XRPLF/rippled `xrplf/falcon` is enabled.
 
 ## 3.0.0 (2026-06-05)
 

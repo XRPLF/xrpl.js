@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### BREAKING CHANGES
+* Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+
 ### Added
 * Definitions for UOV keys of the QuantumUOV amendment: the `PQKeySet` transaction (242), the `PQPublicKey` ledger entry (0x0214), the fields `PQPublicKeyType`, `PQPublicKeyData`, `PQPublicKey`, `PQKeySignature` (not signed) and `PQKeyID`, and `terNO_PQ_KEY`.
 * Note (branch xrplf/alphanet-quantum-uov): the UOV numbers are those of XRPLF/rippled `xrplf/alphanet-quantum-uov` at `09586011b2` (`server_definitions`): `PQKeySet` 242, `PQPublicKey` 0x0214, `PQPublicKeyType` UInt8 247, `PQPublicKeyData`, `PQPublicKey` and `PQKeySignature` Blob 245 to 247, `PQKeyID` Hash160 254, `terNO_PQ_KEY` -1. Only these entries were taken from that node.

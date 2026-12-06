@@ -1,5 +1,6 @@
 export type HexString = string
-export type Algorithm = 'ecdsa-secp256k1' | 'ed25519' | 'dilithium' | 'uov'
+export type Algorithm =
+  'ecdsa-secp256k1' | 'ed25519' | 'dilithium' | 'uov' | 'falcon'
 export type KeyType = 'private' | 'public'
 
 export interface KeyPair {

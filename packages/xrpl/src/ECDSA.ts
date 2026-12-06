@@ -3,6 +3,7 @@ enum ECDSA {
   secp256k1 = 'ecdsa-secp256k1',
   dilithium = 'dilithium',
   uov = 'uov',
+  falcon = 'falcon',
 }
 
 export default ECDSA

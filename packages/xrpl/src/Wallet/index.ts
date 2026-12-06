@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- the Wallet class and its key derivations */
 import { HDKey } from '@scure/bip32'
 import { mnemonicToSeedSync, validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
@@ -13,14 +12,18 @@ import { ValidationError } from '../errors'
 import { Transaction, validate } from '../models/transactions'
 import { GlobalFlags } from '../models/transactions/common'
 import { hasFlag } from '../models/utils'
-import { convertTxFlagsToNumber } from '../models/utils/flags'
 import { ensureClassicAddress } from '../sugar/utils'
 import { omitBy } from '../utils/collections'
 import { hashSignedTx } from '../utils/hashes/hashLedger'
 
 import { rfc1751MnemonicToKey } from './rfc1751'
 import { verifySignature } from './signer'
-import { computeSignature, validateEntropy } from './utils'
+import {
+  assertSingleSignerMatchesTransaction,
+  computeSignature,
+  validateEntropy,
+  withNumericFlags,
+} from './utils'
 
 const DEFAULT_ALGORITHM: ECDSA = ECDSA.ed25519
 const DEFAULT_DERIVATION_PATH = "m/44'/144'/0'/0/0"
@@ -233,8 +236,8 @@ export class Wallet {
    * @param opts.mnemonicEncoding - If set to 'rfc1751', this interprets the mnemonic as a rippled RFC1751 mnemonic like
    *                          `wallet_propose` generates in rippled. Otherwise the function defaults to bip39 decoding.
    * @param opts.algorithm - Only used if opts.mnemonicEncoding is 'rfc1751'. Allows the mnemonic to generate its
-   *                         secp256k1 seed, its ed25519 seed, its Dilithium seed or its UOV seed (both family seeds,
-   *                         as for secp256k1).
+   *                         secp256k1 seed, its ed25519 seed, its Dilithium seed, its UOV seed or its Falcon seed
+   *                         (each a family seed, as for secp256k1).
    *                         By default, it will generate the ed25519 seed.
    * @returns A Wallet derived from a mnemonic.
    * @throws ValidationError if unable to derive private key from mnemonic input.
@@ -290,11 +293,13 @@ export class Wallet {
     opts: { masterAddress?: string; algorithm?: ECDSA },
   ): Wallet {
     const seed = rfc1751MnemonicToKey(mnemonic)
-    // xrpld encodes a Dilithium or UOV seed as a family seed, like secp256k1
+    // xrpld encodes a Dilithium, UOV or Falcon seed as a family seed, like
+    // secp256k1
     const encodeAlgorithm =
       opts.algorithm === ECDSA.secp256k1 ||
       opts.algorithm === ECDSA.dilithium ||
-      opts.algorithm === ECDSA.uov
+      opts.algorithm === ECDSA.uov ||
+      opts.algorithm === ECDSA.falcon
         ? 'secp256k1'
         : 'ed25519'
     const encodedSeed = encodeSeed(seed, encodeAlgorithm)
@@ -426,25 +431,13 @@ export class Wallet {
       throw new ValidationError('Cannot sign a Batch inner transaction.')
     }
 
-    const txToSignAndEncode = { ...tx }
-    // Flags given as an object (e.g. { tfPartialPayment: true }) must be encoded as a number
-    if (typeof txToSignAndEncode.Flags === 'object') {
-      txToSignAndEncode.Flags = convertTxFlagsToNumber(tx)
+    if (!multisignAddress) {
+      // A delegated transaction is authorized by the delegate, not the
+      // account holder, so the delegate is the required signer when present.
+      assertSingleSignerMatchesTransaction(tx, this.classicAddress)
     }
-    // Same for a Batch's inner transactions, copied so the caller's object is unchanged
-    if (txToSignAndEncode.TransactionType === 'Batch') {
-      txToSignAndEncode.RawTransactions = txToSignAndEncode.RawTransactions.map(
-        ({ RawTransaction }) => ({
-          RawTransaction:
-            typeof RawTransaction.Flags === 'object'
-              ? {
-                  ...RawTransaction,
-                  Flags: convertTxFlagsToNumber(RawTransaction),
-                }
-              : RawTransaction,
-        }),
-      )
-    }
+
+    const txToSignAndEncode = withNumericFlags(tx)
 
     if (multisignAddress) {
       txToSignAndEncode.SigningPubKey = ''
