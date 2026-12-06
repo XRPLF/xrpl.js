@@ -1,14 +1,17 @@
 import { assert } from 'chai'
-import { decode } from 'ripple-binary-codec'
+import { decode, encodeForSigning } from 'ripple-binary-codec'
+import { verify } from 'ripple-keypairs'
 
-import { Payment, verifySignature } from '../../src'
+import { hashes, Payment, verifySignature } from '../../src'
 import ECDSA from '../../src/ECDSA'
 import { Wallet } from '../../src/Wallet'
 import vector from '../fixtures/rippled/falconPayment.json'
 
 // The vector's key is PQClean falcon-padded-512's keygen of the seed's
 // seed48, and its blob carries PQClean's signature over the Payment's signing
-// data. The address and seed are computed apart from xrpl.js.
+// data. The address and seed are computed apart from xrpl.js. The xrpld
+// blob and hash are a standalone xrpld (rippled xrplf/falcon) sign, offline,
+// of the same Payment with that seed and key_type falcon.
 describe('Wallet with a Falcon key', function () {
   const payment: Payment = { ...vector.transaction, TransactionType: 'Payment' }
 
@@ -20,6 +23,25 @@ describe('Wallet with a Falcon key', function () {
 
   it('verifySignature accepts the transaction PQClean signed', function () {
     assert.isTrue(verifySignature(vector.signedBlob))
+  })
+
+  it('verifySignature accepts the transaction xrpld signed', function () {
+    assert.isTrue(verifySignature(vector.xrpldSignedBlob))
+    const decoded = decode(vector.xrpldSignedBlob)
+    assert.equal(decoded.Account, vector.address)
+    assert.equal(decoded.SigningPubKey, vector.publicKey)
+    assert.lengthOf(decoded.TxnSignature as string, 666 * 2)
+    assert.equal(hashes.hashSignedTx(vector.xrpldSignedBlob), vector.xrpldHash)
+  })
+
+  it('encodes the signing data xrpld signed from the transaction JSON', function () {
+    const { TxnSignature, ...signedFields } = decode(vector.xrpldSignedBlob)
+    const signingData = encodeForSigning({
+      ...vector.transaction,
+      SigningPubKey: vector.publicKey,
+    })
+    assert.equal(signingData, encodeForSigning(signedFields))
+    assert.isTrue(verify(signingData, TxnSignature as string, vector.publicKey))
   })
 
   it('sign makes a transaction that verifies and carries the Falcon key', function () {
