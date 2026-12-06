@@ -89,7 +89,9 @@ export class Account {
         entropy,
         algorithm: this._algorithm,
       })
-      this._account.keypair = deriveKeypair(this._account.familySeed)
+      this._account.keypair = deriveKeypair(this._account.familySeed, {
+        algorithm: this._algorithm,
+      })
       this._account.address = deriveAddress(this._account.keypair.publicKey)
     } catch (error) {
       let message = 'Unknown Error'
