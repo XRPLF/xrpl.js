@@ -14,6 +14,36 @@ const assertInvalid = (tx: any, message: string): void =>
  * Providing runtime verification testing for each specific transaction type.
  */
 describe('AMMDeposit', function () {
+  it('validates flags when this validator is loaded before the package entry point', () => {
+    jest.isolateModules(() => {
+      const directModule = jest.requireActual<
+        typeof import('../../src/models/transactions/AMMDeposit')
+      >('../../src/models/transactions/AMMDeposit')
+      const tx = {
+        TransactionType: 'AMMDeposit',
+        Account: 'rWYkbWkCeg8dP6rXALnjgZSjjLyih5NXm',
+        Asset: { currency: 'XRP' },
+        Asset2: {
+          currency: 'ETH',
+          issuer: 'rP9jPyP5kyvFRb6ZiRghAGw5u8SGAmU4bd',
+        },
+        Amount: '1000',
+      }
+      for (const Flags of [
+        directModule.AMMDepositFlags.tfSingleAsset,
+        { tfSingleAsset: true },
+        { tfSingleAsset: true, tfInnerBatchTxn: true },
+      ]) {
+        expect(() =>
+          directModule.validateAMMDeposit({ ...tx, Flags }),
+        ).not.toThrow()
+      }
+      expect(() =>
+        directModule.validateAMMDeposit({ ...tx, Flags: { tfUnknown: true } }),
+      ).toThrow('Invalid flag tfUnknown.')
+    })
+  })
+
   const LPTokenOut = {
     currency: 'B3813FCAB4EE68B3D0D735D6849465A9113EE048',
     issuer: 'rH438jEAzTs5PYtV6CHZqpDpwCKQmPW9Cg',

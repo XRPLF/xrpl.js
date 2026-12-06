@@ -121,8 +121,13 @@ export function parseMPTokenIssuanceImmutableFlags(
 const txToFlag = {
   AccountSet: AccountSetTfFlags,
   AMMClawback: AMMClawbackFlags,
-  AMMDeposit: AMMDepositFlags,
-  AMMWithdraw: AMMWithdrawFlags,
+  // AMM validators also import this module; read their enums after initialization.
+  get AMMDeposit(): typeof AMMDepositFlags {
+    return AMMDepositFlags
+  },
+  get AMMWithdraw(): typeof AMMWithdrawFlags {
+    return AMMWithdrawFlags
+  },
   Batch: BatchFlags,
   LoanManage: LoanManageFlags,
   LoanPay: LoanPayFlags,
