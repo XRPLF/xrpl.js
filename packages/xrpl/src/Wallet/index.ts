@@ -18,7 +18,12 @@ import { hashSignedTx } from '../utils/hashes/hashLedger'
 
 import { rfc1751MnemonicToKey } from './rfc1751'
 import { verifySignature } from './signer'
-import { computeSignature, validateEntropy } from './utils'
+import {
+  assertSingleSignerMatchesTransaction,
+  computeSignature,
+  validateEntropy,
+  withNumericFlags,
+} from './utils'
 
 const DEFAULT_ALGORITHM: ECDSA = ECDSA.ed25519
 const DEFAULT_DERIVATION_PATH = "m/44'/144'/0'/0/0"
@@ -405,13 +410,19 @@ export class Wallet {
     /*
      * This will throw a more clear error for JS users if the supplied transaction has incorrect formatting
      */
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- validate does not accept Transaction type
-    validate(tx as unknown as Record<string, unknown>)
+
+    validate(tx)
     if (hasFlag(tx, GlobalFlags.tfInnerBatchTxn, 'tfInnerBatchTxn')) {
       throw new ValidationError('Cannot sign a Batch inner transaction.')
     }
 
-    const txToSignAndEncode = { ...tx }
+    if (!multisignAddress) {
+      // A delegated transaction is authorized by the delegate, not the
+      // account holder, so the delegate is the required signer when present.
+      assertSingleSignerMatchesTransaction(tx, this.classicAddress)
+    }
+
+    const txToSignAndEncode = withNumericFlags(tx)
 
     if (multisignAddress) {
       txToSignAndEncode.SigningPubKey = ''

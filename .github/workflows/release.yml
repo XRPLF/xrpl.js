@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       package_name:
-        description: "Package folder (Name of the package directory under packages/ folder. e.g., xrpl, ripple-address-codec)"
-        required: true
+        description: "Package folders under packages/ to release, comma separated (e.g. ripple-binary-codec,xrpl). Leave empty to release every package whose version on the release branch is not on npm yet."
+        required: false
+        default: ""
       release_branch_name:
         description: "Name of the release branch to be used"
         required: true
@@ -29,15 +30,18 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    name: Get release version from package.json
+    name: Plan the release
     outputs:
-      package_version: ${{ steps.get_version.outputs.package_version }}
+      plan: ${{ steps.plan.outputs.plan }}
+      summary: ${{ steps.plan.outputs.summary }}
+      package_list: ${{ steps.plan.outputs.package_list }}
       dist_tag: ${{ steps.validate_inputs.outputs.dist_tag }}
       release_branch: ${{ steps.validate_inputs.outputs.release_branch }}
       is_beta: ${{ steps.validate_inputs.outputs.is_beta }}
+      skip_sec_review: ${{ steps.plan.outputs.skip_sec_review }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.inputs.release_branch_name }}
@@ -59,14 +63,10 @@ jobs:
             exit 1
           fi
 
-          # Validate package_name
-          if ! [[ "${PKG_NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
-            echo "❌ Invalid package_name '${PKG_NAME}' (allowed: [a-z0-9-], must start with alnum)." >&2
-            exit 1
-          fi
-          # Guard against path traversal
-          if [[ "${PKG_NAME}" == *".."* || "${PKG_NAME}" == *"/"* ]]; then
-            echo "❌ package_name must be a single directory under packages/." >&2
+          # Validate package_name: empty, or folder names separated by commas
+          # or spaces. Each name is checked against packages/ by the plan.
+          if ! [[ "${PKG_NAME}" =~ ^[a-z0-9,\ -]*$ ]]; then
+            echo "❌ Invalid package_name '${PKG_NAME}' (allowed: folder names of [a-z0-9-], separated by commas)." >&2
             exit 1
           fi
 
@@ -124,32 +124,50 @@ jobs:
             echo "dist_tag=$NPM_DIST_TAG"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Get package version from package.json
-        id: get_version
+      # The plan script comes from main, like this workflow, not from the
+      # release branch, so a release branch cannot change how it is planned.
+      - name: Checkout the plan script from main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: release-tools
+          # Not cone mode: cone mode also checks out the root package.json,
+          # and the npm install below would then install every devDependency.
+          sparse-checkout: .github/scripts/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Picks the packages whose version on the release branch is not on npm, checks
+      # versions and dependency ranges, and orders them so each package comes
+      # after the packages it depends on. See .github/scripts/release-plan.mjs.
+      - name: Plan the release
+        id: plan
         env:
-          IS_BETA: ${{ steps.validate_inputs.outputs.is_beta }}
-          PKG_NAME: ${{ github.event.inputs.package_name }}
+          PACKAGES: ${{ github.event.inputs.package_name }}
+          NPM_DIST_TAG: ${{ steps.validate_inputs.outputs.dist_tag }}
+          RELEASE_BRANCH: ${{ steps.validate_inputs.outputs.release_branch }}
         run: |
           set -euo pipefail
-          PKG_JSON="packages/${PKG_NAME}/package.json"
-          if [[ ! -f "${PKG_JSON}" ]]; then
-            echo "package.json not found at ${PKG_JSON}. Check 'package_name' input." >&2
-            exit 1
-          fi
-          VERSION=$(jq -er .version "${PKG_JSON}")
-          if [[ -z "${VERSION}" || "${VERSION}" == "null" ]]; then
-            echo "Version is empty or missing in ${PKG_JSON}" >&2
-            exit 1
-          fi
+          echo "release-tools/" >> "$(git rev-parse --git-path info/exclude)"
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts \
+            --prefix release-tools semver@7.7.4 >/dev/null
+          node release-tools/.github/scripts/release-plan.mjs > "${RUNNER_TEMP}/plan.json"
 
-          if [[ "${IS_BETA:-false}" != "true" ]] && ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "With npmjs_dist_tag 'latest', version must be of the form x.y.z. Found '$VERSION'." >&2
-            exit 1
-          fi
-          echo "package_version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "📦 Release plan for ${RELEASE_BRANCH} (in publish order):"
+          jq -r '.packages[] | "  \(.name)@\(.version)"' "${RUNNER_TEMP}/plan.json"
+          {
+            echo "plan=$(jq -c . "${RUNNER_TEMP}/plan.json")"
+            echo "summary=$(jq -r .summary "${RUNNER_TEMP}/plan.json")"
+            echo "package_list=$(jq -r '[.packages[] | "\(.name)@\(.version)"] | join(", ")' "${RUNNER_TEMP}/plan.json")"
+            echo "skip_sec_review=$(jq -r .skip_sec_review "${RUNNER_TEMP}/plan.json")"
+          } >> "$GITHUB_OUTPUT"
 
   run_faucet_test:
-    name: Run faucet tests ${{ needs.get_version.outputs.package_version }}
+    name: Run faucet tests ${{ needs.get_version.outputs.summary }}
     needs: [get_version]
     uses: ./.github/workflows/faucet_test.yml
     with:
@@ -158,7 +176,7 @@ jobs:
     secrets: inherit
 
   run_tests:
-    name: Run unit/integration tests ${{ needs.get_version.outputs.package_version }}
+    name: Run unit/integration tests ${{ needs.get_version.outputs.summary }}
     needs: [get_version]
     uses: ./.github/workflows/nodejs.yml
     with:
@@ -172,19 +190,21 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ always() && needs.get_version.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') && needs.run_tests.result == 'success' }}
     needs: [get_version, run_faucet_test, run_tests]
-    name: Pre Release Pipeline for ${{ needs.get_version.outputs.package_version }}
+    name: Pre Release Pipeline for ${{ needs.get_version.outputs.summary }}
     permissions:
       issues: write
       pull-requests: write
     env:
-      PKG_VERSION: "${{ needs.get_version.outputs.package_version }}"
-      PKG_NAME: "${{ github.event.inputs.package_name }}"
+      PLAN: ${{ needs.get_version.outputs.plan }}
+      SUMMARY: ${{ needs.get_version.outputs.summary }}
+      PACKAGE_LIST: ${{ needs.get_version.outputs.package_list }}
+      RELEASE_BRANCH: ${{ needs.get_version.outputs.release_branch }}
     outputs:
       release_pr_number: ${{ steps.ensure_pr.outputs.pr_number }}
       release_pr_url: ${{ steps.ensure_pr.outputs.pr_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ needs.get_version.outputs.release_branch }}
@@ -195,8 +215,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          RELEASE_BRANCH: ${{ needs.get_version.outputs.release_branch }}
-          VERSION: ${{ needs.get_version.outputs.package_version }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -220,12 +238,15 @@ jobs:
             fi
           fi
 
-          echo "📝 Creating PR for release $VERSION from $RELEASE_BRANCH → main (as draft)"
+          echo "📝 Creating PR for release ${SUMMARY} from $RELEASE_BRANCH → main (as draft)"
+          BODY="Automated PR for the release from **$RELEASE_BRANCH** → **main**:"$'\n\n'
+          BODY+="$(printf '%s' "$PLAN" | jq -r '.packages[] | "- `\(.name)@\(.version)`"')"$'\n\n'
+          BODY+="Workflow Run: https://github.com/$REPO/actions/runs/$RUN_ID"
           CREATE_JSON="$(jq -n \
-            --arg title "Release $VERSION: $RELEASE_BRANCH → main" \
+            --arg title "release: Release ${SUMMARY}" \
             --arg head  "$RELEASE_BRANCH" \
             --arg base  "main" \
-            --arg body  "Automated PR for release **$VERSION** from **$RELEASE_BRANCH** → **main**. Workflow Run: https://github.com/$REPO/actions/runs/$RUN_ID" \
+            --arg body  "$BODY" \
             '{title:$title, head:$head, base:$base, body:$body, draft:true}')"
           RESP="$(gh api -H 'Accept: application/vnd.github+json' \
             --method POST /repos/$REPO/pulls --input <(printf '%s' "$CREATE_JSON"))"
@@ -236,7 +257,7 @@ jobs:
           echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: "https://registry.npmjs.org"
@@ -261,7 +282,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
         run: |
-          MESSAGE="❌ Build failed for xrpl.js ${PKG_VERSION}. Check the logs: https://github.com/${REPO}/actions/runs/${RUN_ID}"
+          MESSAGE="❌ Build failed for ${PACKAGE_LIST}. Check the logs: https://github.com/${REPO}/actions/runs/${RUN_ID}"
           curl -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer ${SLACK_TOKEN}" \
             -H "Content-Type: application/json" \
@@ -277,7 +298,7 @@ jobs:
         run: cyclonedx-npm --output-format json --output-file sbom.json
 
       - name: Scan SBOM for vulnerabilities using Trivy
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: sbom
           scan-ref: sbom.json
@@ -286,6 +307,8 @@ jobs:
           output: vuln-report.txt
           severity: CRITICAL,HIGH
 
+      # One upload per run. The SBOM covers the whole repo, so it is labelled
+      # with the release branch rather than one package's version.
       - name: Upload sbom to OWASP
         env:
           OWASP_TOKEN: ${{ secrets.OWASP_TOKEN }}
@@ -294,12 +317,12 @@ jobs:
             -H "X-Api-Key: ${OWASP_TOKEN}" \
             -F "autoCreate=true" \
             -F "projectName=xrpl-js" \
-            -F "projectVersion=${PKG_VERSION}" \
+            --form-string "projectVersion=${RELEASE_BRANCH}" \
             -F "bom=@sbom.json" \
             https://owasp-dt-api.prod.ripplex.io/api/v1/bom
 
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom.json
@@ -309,7 +332,7 @@ jobs:
 
       - name: Upload vulnerability report artifact
         id: upload_vuln
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vulnerability-report
           path: vuln-report.txt
@@ -342,18 +365,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          REL_BRANCH: ${{ github.ref_name }}
           VULN_ART_URL: ${{ steps.vuln_art.outputs.art_url }}
           LABELS: security
         run: |
           set -euo pipefail
-          TITLE="🔒 Security vulnerabilities in ${PKG_NAME}@${PKG_VERSION}"
+          TITLE="🔒 Security vulnerabilities in ${SUMMARY}"
           : > issue_body.md
 
-          echo "The vulnerability scan has detected **CRITICAL/HIGH** vulnerabilities for \`${PKG_NAME}@${PKG_VERSION}\` on branch \`${REL_BRANCH}\`." >> issue_body.md
+          echo "The vulnerability scan has detected **CRITICAL/HIGH** vulnerabilities for \`${PACKAGE_LIST}\` on branch \`${RELEASE_BRANCH}\`." >> issue_body.md
           echo "" >> issue_body.md
-          echo "**Release Branch:** \`${REL_BRANCH}\`" >> issue_body.md
-          echo "**Package Version:** \`${PKG_VERSION}\`" >> issue_body.md
+          echo "**Release Branch:** \`${RELEASE_BRANCH}\`" >> issue_body.md
+          echo "**Packages:** \`${PACKAGE_LIST}\`" >> issue_body.md
           echo "" >> issue_body.md
           echo "**Full vulnerability report:** ${VULN_ART_URL}" >> issue_body.md
           echo "" >> issue_body.md
@@ -363,38 +385,37 @@ jobs:
           echo "_This issue was automatically generated by the Release Pipeline._" >> issue_body.md
           gh issue create --title "${TITLE}" --body-file issue_body.md --label "${LABELS}"
 
-      - name: Generate lerna.json for choosen the package
-        run: |
-          echo "🔧 Updating lerna.json to include only packages/${PKG_NAME}"
-          # Use jq to update the packages field safely
-          jq --arg pkg "packages/${PKG_NAME}" '.packages = [$pkg]' lerna.json > lerna.tmp.json && mv lerna.tmp.json lerna.json
-          echo "✅ lerna.json updated:"
-          cat lerna.json
-
       # @xrplf/mpt-crypto ships a prebuilt WASM module. Vendor it from the pinned
       # XRPLF/mpt-crypto GitHub release (packages/mpt-crypto/MPT_CRYPTO_VERSION)
       # so the published tarball carries the exact WASM for that release — never
       # fetched at the consumer's install time.
       - name: Vendor mpt-crypto WASM from its GitHub release
-        if: ${{ github.event.inputs.package_name == 'mpt-crypto' }}
+        if: ${{ contains(fromJSON(needs.get_version.outputs.plan).packages.*.dir, 'mpt-crypto') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash packages/mpt-crypto/scripts/fetch-wasm.sh
 
-      - name: Pack tarball
+      # One tarball per package in the plan.
+      - name: Pack tarballs
         run: |
           set -euo pipefail
-          echo "Packaging ${PKG_NAME}"
-          find "packages/${PKG_NAME}" -maxdepth 1 -name '*.tgz' -delete || true
-          FULL_PKG_NAME="$(jq -er '.name' packages/${PKG_NAME}/package.json)"
-          TARBALL=$(npx lerna exec --scope "${FULL_PKG_NAME}" -- npm pack --json | jq -r '.[0].filename')
-          echo "TARBALL=packages/${PKG_NAME}/${TARBALL}" >> "$GITHUB_ENV"
+          OUT="${RUNNER_TEMP}/tarballs"
+          mkdir -p "${OUT}"
+          # index.json maps each package folder to its tarball's file name.
+          echo '{}' > "${OUT}/index.json"
+          for DIR in $(printf '%s' "$PLAN" | jq -r '.packages[].dir'); do
+            echo "📦 Packing packages/${DIR}"
+            FILE="$(cd "packages/${DIR}" && npm pack --json --pack-destination "${OUT}" | jq -er '.[0].filename')"
+            jq --arg d "${DIR}" --arg f "${FILE}" '.[$d] = $f' "${OUT}/index.json" > "${OUT}/index.tmp"
+            mv "${OUT}/index.tmp" "${OUT}/index.json"
+          done
+          ls -l "${OUT}"
 
-      - name: Upload tarball as artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload tarballs as artifact
+        uses: actions/upload-artifact@v7
         with:
-          name: npm-package-tarball
-          path: ${{ env.TARBALL }}
+          name: npm-package-tarballs
+          path: ${{ runner.temp }}/tarballs
 
   ask_for_dev_team_review:
     runs-on: ubuntu-latest
@@ -404,8 +425,7 @@ jobs:
       pull-requests: write
     name: Print Test/Security scan result and invite Dev team to review
     env:
-      PKG_VERSION: "${{ needs.get_version.outputs.package_version }}"
-      PKG_NAME: "${{ github.event.inputs.package_name }}"
+      PLAN: ${{ needs.get_version.outputs.plan }}
       RELEASE_BRANCH: "${{ github.event.inputs.release_branch_name }}"
     outputs:
       reviewers_dev: ${{ steps.get_reviewers.outputs.reviewers_dev }}
@@ -413,7 +433,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -536,8 +556,8 @@ jobs:
           fi
 
           echo "🔍 Please review the following details before proceeding:"
-          echo "📦 Package Name:   ${PKG_NAME}"
-          echo "🔖 Package Version: ${PKG_VERSION}"
+          echo "📦 Packages, in publish order:"
+          printf '%s' "$PLAN" | jq -r '.packages[] | "     \(.name)@\(.version)"'
           echo "🌿 Release Branch:  ${RELEASE_BRANCH}"
           echo "🔢 Commit SHA:      ${COMMIT_SHA}"
           echo "🔗 Vulnerabilities: https://github.com/${REPO}/actions/runs/${RUN_ID}/artifacts/${ARTIFACT_ID}"
@@ -558,7 +578,8 @@ jobs:
           set -euo pipefail
           RUN_URL="https://github.com/${REPO}/actions/runs/${RUN_ID}"
 
-          MSG="${EXECUTOR} is releasing ${PKG_NAME}@${PKG_VERSION}. A member from the dev team (${DEV_REVIEWERS}) needs to take the following actions: \n1) Review the release artifacts and approve/reject the release. (${RUN_URL})"
+          LIST="$(printf '%s' "$PLAN" | jq -r '.packages[] | "• \(.name)@\(.version)"')"
+          MSG="${EXECUTOR} is releasing from ${RELEASE_BRANCH}:\n${LIST}\nA member from the dev team (${DEV_REVIEWERS}) needs to take the following actions: \n1) Review the release artifacts and approve/reject the release. (${RUN_URL})"
 
           if [ -n "${PR_URL}" ]; then
             MSG="${MSG} \n2) Review the package update PR and provide two approvals. DO NOT MERGE — ${EXECUTOR} will verify the package on npm and merge the approved PR. (${PR_URL})"
@@ -590,9 +611,11 @@ jobs:
       - name: Awaiting approval
         run: echo "Awaiting Dev team approval"
 
+  # Skipped for a beta prerelease (see `skip_sec_review`), which needs the dev
+  # team approval alone. Every other release asks the sec team to review.
   ask_for_sec_team_review:
     runs-on: ubuntu-latest
-    if: ${{ always() && needs.first_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
+    if: ${{ always() && needs.get_version.outputs.skip_sec_review != 'true' && needs.first_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
     needs:
       [
         get_version,
@@ -610,8 +633,8 @@ jobs:
           SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}
           CHANNEL: "#ripplex-security"
           EXECUTOR: ${{ github.triggering_actor || github.actor }}
-          PKG_NAME: ${{ github.event.inputs.package_name }}
-          PKG_VERSION: ${{ needs.get_version.outputs.package_version }}
+          PLAN: ${{ needs.get_version.outputs.plan }}
+          RELEASE_BRANCH: ${{ needs.get_version.outputs.release_branch }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           SEC_REVIEWERS: ${{ needs.ask_for_dev_team_review.outputs.reviewers_sec }}
@@ -619,7 +642,8 @@ jobs:
           set -euo pipefail
           RUN_URL="https://github.com/${REPO}/actions/runs/${RUN_ID}"
 
-          MSG="${EXECUTOR} is releasing ${PKG_NAME}@${PKG_VERSION}. A sec reviewer from (${SEC_REVIEWERS}) needs to take the following action:\nReview the release artifacts and approve/reject the release. (${RUN_URL})"
+          LIST="$(printf '%s' "$PLAN" | jq -r '.packages[] | "• \(.name)@\(.version)"')"
+          MSG="${EXECUTOR} is releasing from ${RELEASE_BRANCH}:\n${LIST}\nA sec reviewer from (${SEC_REVIEWERS}) needs to take the following action:\nReview the release artifacts and approve/reject the release. (${RUN_URL})"
           MSG=$(printf '%b' "$MSG")
           curl -sS -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer ${SLACK_TOKEN}" \
@@ -632,7 +656,16 @@ jobs:
     permissions:
       id-token: write
       contents: write
-    if: ${{ always() && needs.ask_for_sec_team_review.result == 'success' && needs.run_tests.result == 'success' && (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
+      pull-requests: read
+    # Every release needs the dev team approval. It also needs the sec team
+    # review request to have gone out, unless the sec team review is skipped.
+    if: >-
+      ${{ always() &&
+        needs.first_review.result == 'success' &&
+        (needs.ask_for_sec_team_review.result == 'success' ||
+          (needs.get_version.outputs.skip_sec_review == 'true' && needs.ask_for_sec_team_review.result == 'skipped')) &&
+        needs.run_tests.result == 'success' &&
+        (needs.run_faucet_test.result == 'success' || needs.run_faucet_test.result == 'skipped') }}
     needs:
       [
         get_version,
@@ -644,113 +677,226 @@ jobs:
         ask_for_sec_team_review,
       ]
 
-    name: Release for ${{ needs.get_version.outputs.package_version }}
+    name: Release ${{ needs.get_version.outputs.summary }}
+    outputs:
+      released: ${{ steps.publish.outputs.released }}
+      current: ${{ steps.publish.outputs.current }}
+      current_published: ${{ steps.publish.outputs.current_published }}
     env:
-      PKG_VERSION: "${{ needs.get_version.outputs.package_version }}"
-      PKG_NAME: "${{ github.event.inputs.package_name }}"
+      PLAN: ${{ needs.get_version.outputs.plan }}
+      RELEASE_BRANCH: ${{ needs.get_version.outputs.release_branch }}
+    # `official-release` requires a sec team approval. `beta-release` must have no
+    # required reviewers, so a beta prerelease publishes right after the dev team
+    # approval.
     environment:
-      name: official-release
+      name: ${{ needs.get_version.outputs.skip_sec_review == 'true' && 'beta-release' || 'official-release' }}
       url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Prevent second attempt
         run: |
           if (( ${GITHUB_RUN_ATTEMPT:-1} > 1 )); then
-            echo "❌ Workflow rerun (attempt ${GITHUB_RUN_ATTEMPT}). Second attempts are not allowed."
+            echo "❌ Workflow rerun (attempt ${GITHUB_RUN_ATTEMPT}). Second attempts are not allowed. Start a new run: it releases only what this run did not."
             exit 1
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: "https://registry.npmjs.org/"
       - name: Checkout release branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ needs.get_version.outputs.release_branch }}
 
       - name: Download artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
-          name: npm-package-tarball
+          name: npm-package-tarballs
           path: dist
 
-      - name: Publish to npm
+      # For each package, in the plan's order (each after the packages it
+      # depends on): publish to npm, tag <folder>@<version>, create the GitHub
+      # release. Stops at the first failure. A new run with the same inputs
+      # continues from there, because the plan skips what is already on npm.
+      - name: Publish, tag and create GitHub releases
+        id: publish
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           NPM_DIST_TAG: ${{ needs.get_version.outputs.dist_tag }}
           IS_BETA: ${{ needs.get_version.outputs.is_beta }}
         run: |
           set -euo pipefail
-          REPO_ROOT="$PWD"
-          PACKAGE_JSON_PATH="$REPO_ROOT/packages/${PKG_NAME}/package.json"
-          if [ ! -f "$PACKAGE_JSON_PATH" ]; then
-            echo "❌ package.json not found at $PACKAGE_JSON_PATH" >&2
-            exit 1
-          fi
-          FULL_PACKAGE_NAME=$(jq -er '.name' "$PACKAGE_JSON_PATH")
-
-          cd dist
-          PKG=$(ls *.tgz)
-          echo "$PKG"
-
-          if [ -z "${NPM_DIST_TAG:-}" ]; then
-            echo "❌ Primary npm dist-tag is not set." >&2
-            exit 1
-          fi
-
-          if [[ "${IS_BETA}" != "true" ]] && ! [[ "${PKG_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Stable releases (tagged with 'latest') must use x.y.z SemVer. Found '${PKG_VERSION}'." >&2
-            exit 1
-          fi
-
           npm i -g npm@11.6.0
-          npm publish "${PKG}" --provenance --access public --registry=https://registry.npmjs.org/ --tag "$NPM_DIST_TAG"
-
-      - name: Ensure Git tag exists
-        id: create_tag
-        run: |
-          set -euo pipefail
-          TAG="${PKG_NAME}@${PKG_VERSION}"
-
           git fetch --tags origin
 
-          if git rev-parse "${TAG}" >/dev/null 2>&1 ; then
-            echo "❌ Tag ${TAG} already exists (not a draft). Failing."
-            exit 1
-          fi
+          # This version's HISTORY.md section. A prerelease (x.y.z-tag) falls back
+          # to "Unreleased", since it is usually cut before the heading is
+          # renamed; a stable release does not, as "Unreleased" may hold changes
+          # meant for a later version. Leading blank lines are dropped.
+          history_section() {
+            [ -f "${HISTORY}" ] || return 0
+            awk -v h="$1" '
+              /^## / { if (found) exit; if ($2 == h) { found = 1; next } }
+              found && (started || NF) { started = 1; print }
+            ' "${HISTORY}"
+          }
 
-          echo "🔖 Tagging ${TAG}"
-          git tag -f "${TAG}"
-          git push origin -f "${TAG}"
+          # Writes the release notes for PKG_DIR@PKG_VERSION to $NOTES.
+          # GitHub's generated notes list every PR merged in the range, whichever
+          # package it touched. Build the notes from this package's HISTORY.md and
+          # the PRs whose commits touched packages/<pkg> instead.
+          write_release_notes() {
+            # Base for the release notes: the highest stable x.y.z release of this
+            # package whose version is strictly below the one being released. A new
+            # package with no stable release yet falls back to the latest stable
+            # xrpl release that does not already contain the package's first
+            # commit, so the PRs that created the package fall inside the range.
+            local CURRENT_CORE="${PKG_VERSION%%-*}" PREVIOUS_TAG FIRST_COMMIT candidate
+            PREVIOUS_TAG="$(
+              { git tag -l "${PKG_DIR}@*" \
+                  | sed -n "s/^${PKG_DIR}@\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p"
+                echo "${CURRENT_CORE}"
+              } | sort -uV | grep -B1 -x -F "${CURRENT_CORE}" | grep -v -x -F "${CURRENT_CORE}" || true
+            )"
+            if [ -n "${PREVIOUS_TAG}" ]; then
+              PREVIOUS_TAG="${PKG_DIR}@${PREVIOUS_TAG}"
+            else
+              echo "ℹ️ No previous stable tag found for ${PKG_DIR}; falling back to an xrpl release."
+              FIRST_COMMIT="$(git log --format='%H' -- "packages/${PKG_DIR}" | tail -n 1)"
+              while read -r candidate; do
+                if [ -z "${FIRST_COMMIT}" ] || ! git merge-base --is-ancestor "${FIRST_COMMIT}" "${candidate}"; then
+                  PREVIOUS_TAG="${candidate}"
+                  break
+                fi
+              done < <(git tag -l "xrpl@*" | grep -x "xrpl@[0-9]*\.[0-9]*\.[0-9]*" | sort -rV || true)
+            fi
+            # Warn rather than fail: the package is already published and tagged.
+            if [ -z "${PREVIOUS_TAG}" ]; then
+              echo "::warning::${TAG}: could not determine a previous tag; release notes will not list pull requests."
+            else
+              echo "📝 Generating release notes for ${TAG} against ${PREVIOUS_TAG}"
+            fi
 
-          echo "tag_name=${TAG}" >> "$GITHUB_OUTPUT"
+            HISTORY="packages/${PKG_DIR}/HISTORY.md"
+            local CHANGES
+            CHANGES="$(history_section "${PKG_VERSION}")"
+            if [[ "${PKG_VERSION}" == *-* ]] && [ -z "$(printf '%s' "${CHANGES}" | tr -d '[:space:]')" ]; then
+              CHANGES="$(history_section "Unreleased")"
+            fi
 
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: "${{ steps.create_tag.outputs.tag_name }}"
-          name: "${{ steps.create_tag.outputs.tag_name }}"
-          draft: false
-          generate_release_notes: true
-          prerelease: ${{ needs.get_version.outputs.is_beta == 'true' }}
-          make_latest: ${{ needs.get_version.outputs.is_beta != 'true' }}
+            # PRs whose commits touched this package. Squash merges end in
+            # "(#123)"; otherwise ask GitHub which merged PR contains the commit.
+            # Commits with no PR (e.g. version bumps pushed to the release branch)
+            # are left out. API failures only warn: the package is already
+            # published and tagged, so the release must still be created.
+            local PR_LINES="" PR_NUMBERS="" sha subject num pr_data title login url
+            if [ -n "${PREVIOUS_TAG}" ]; then
+              while IFS=$'\t' read -r sha subject; do
+                # Release branch → main merges touch every released package. Both
+                # the old ("Release x.y.z: <branch> → main") and the current
+                # ("release: Release …") release PR titles are skipped.
+                if [[ "${subject}" =~ ^Release\ [^\ ]+:\ .+\ →\ main(\ \(#[0-9]+\))?$ ]] ||
+                   [[ "${subject}" =~ ^release:\ Release\ .+$ ]]; then
+                  continue
+                fi
+                num="$(printf '%s\n' "${subject}" | sed -n 's/.*(#\([0-9][0-9]*\))$/\1/p')"
+                if [ -z "${num}" ]; then
+                  if ! num="$(gh api "repos/${REPO}/commits/${sha}/pulls" \
+                    --jq '[.[] | select(.merged_at != null)][0].number // empty')"; then
+                    echo "::warning::Could not look up the PR for commit ${sha}; leaving it out."
+                    num=""
+                  fi
+                fi
+                if [ -n "${num}" ]; then
+                  PR_NUMBERS+="${num}"$'\n'
+                fi
+              done < <(git log --format='%H%x09%s' "${PREVIOUS_TAG}..${TAG}" -- "packages/${PKG_DIR}")
 
-      - name: Notify Slack success (single-line)
+              for num in $(printf '%s' "${PR_NUMBERS}" | awk 'NF && !seen[$0]++'); do
+                if ! pr_data="$(gh api "repos/${REPO}/pulls/${num}" --jq '[.title, .user.login, .html_url] | @tsv')"; then
+                  echo "::warning::Could not fetch PR #${num}; listing it without a title."
+                  PR_LINES+="* [#${num}](https://github.com/${REPO}/pull/${num})"$'\n'
+                  continue
+                fi
+                IFS=$'\t' read -r title login url <<< "${pr_data}"
+                PR_LINES+="* ${title} by @${login} in [#${num}](${url})"$'\n'
+              done
+            fi
+
+            {
+              if [ -n "$(printf '%s' "${CHANGES}" | tr -d '[:space:]')" ]; then
+                printf '## Changes\n\n%s\n\n' "${CHANGES}"
+              fi
+              printf '## Pull Requests\n\n'
+              if [ -n "${PR_LINES}" ]; then
+                printf '%s\n' "${PR_LINES}"
+              else
+                printf '_No pull requests touched packages/%s in this release._\n\n' "${PKG_DIR}"
+              fi
+              if [ -n "${PREVIOUS_TAG}" ]; then
+                printf '**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "${REPO}" "${PREVIOUS_TAG}" "${TAG}"
+              fi
+            } > "${NOTES}"
+          }
+
+          RELEASED=()
+          while IFS=$'\t' read -r PKG_DIR PKG_NAME PKG_VERSION TAG MAKE_LATEST; do
+            echo "::group::${PKG_NAME}@${PKG_VERSION}"
+            # Shown in the failure message if this package fails.
+            {
+              echo "current=${PKG_NAME}@${PKG_VERSION}"
+              echo "current_published=false"
+            } >> "$GITHUB_OUTPUT"
+
+            PKG="dist/$(jq -er --arg d "${PKG_DIR}" '.[$d]' dist/index.json)"
+            # The tarball must be the package and version that was planned and
+            # reviewed, not a later state of the branch.
+            TARBALL_ID="$(tar -xzOf "${PKG}" package/package.json | jq -er '"\(.name)@\(.version)"')"
+            if [[ "${TARBALL_ID}" != "${PKG_NAME}@${PKG_VERSION}" ]]; then
+              echo "❌ Tarball ${PKG} is ${TARBALL_ID}, expected ${PKG_NAME}@${PKG_VERSION}." >&2
+              exit 1
+            fi
+            npm publish "${PKG}" --provenance --access public --registry=https://registry.npmjs.org/ --tag "$NPM_DIST_TAG"
+            # On npm now: a new run will skip it, so a failure in the next two
+            # steps leaves its tag and GitHub release to be created by hand.
+            echo "current_published=true" >> "$GITHUB_OUTPUT"
+
+            echo "🔖 Tagging ${TAG}"
+            git tag "${TAG}"
+            git push origin "refs/tags/${TAG}"
+
+            NOTES="${RUNNER_TEMP}/release_notes_${PKG_DIR}.md"
+            write_release_notes
+            cat "${NOTES}"
+            RELEASE_FLAGS=(--title "${TAG}" --notes-file "${NOTES}" --verify-tag)
+            if [[ "${IS_BETA}" == "true" ]]; then RELEASE_FLAGS+=(--prerelease); fi
+            if [[ "${MAKE_LATEST}" == "true" ]]; then RELEASE_FLAGS+=(--latest); else RELEASE_FLAGS+=(--latest=false); fi
+            gh release create "${TAG}" --repo "${REPO}" "${RELEASE_FLAGS[@]}"
+
+            RELEASED+=("${PKG_NAME}@${PKG_VERSION}")
+            echo "released=$(IFS=,; echo "${RELEASED[*]}")" >> "$GITHUB_OUTPUT"
+            echo "::endgroup::"
+          done < <(printf '%s' "$PLAN" | jq -r '.packages[] | [.dir, .name, .version, .tag, .make_latest] | @tsv')
+          echo "current=" >> "$GITHUB_OUTPUT"
+
+      - name: Notify Slack success
         if: success()
         env:
           SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}
           REPO: ${{ github.repository }}
-          TAG: ${{ steps.create_tag.outputs.tag_name }}
         run: |
           set -euo pipefail
-
-          # Build release URL from tag (URL-encoded to handle '@' etc.)
-          enc_tag="$(printf '%s' "${TAG}" | jq -sRr @uri)"
-          RELEASE_URL="https://github.com/${REPO}/releases/tag/${enc_tag}"
-
-          text="${PKG_NAME} ${PKG_VERSION} has been succesfully released and published to npm.js. Release URL: ${RELEASE_URL}"
-          text="${text//\\n/ }"
+          # Release URLs from the tags (URL-encoded to handle '@' etc.).
+          LINES="$(printf '%s' "$PLAN" | jq -r --arg repo "$REPO" '.packages[] | "• \(.name) \(.version): https://github.com/\($repo)/releases/tag/\(.tag | @uri)"')"
+          COUNT="$(printf '%s' "$PLAN" | jq '.packages | length')"
+          if [[ "$COUNT" == "1" ]]; then
+            text="$(printf '%s' "$PLAN" | jq -r --arg repo "$REPO" '.packages[0] | "\(.name) \(.version) has been successfully released and published to npm.js. Release URL: https://github.com/\($repo)/releases/tag/\(.tag | @uri)"')"
+          else
+            text="$(printf '%s packages have been successfully released and published to npm.js:\n%s' "$COUNT" "$LINES")"
+          fi
 
           curl -sS -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer ${SLACK_TOKEN}" \
@@ -758,7 +904,7 @@ jobs:
             -d "$(jq -n --arg channel '#xrpl-js' --arg text "${text}" '{channel:$channel, text:$text}')"
 
   generate-documentation:
-    name: Generate and Publish documentation for ${{ needs.get_version.outputs.package_version }}
+    name: Generate and Publish documentation for ${{ needs.get_version.outputs.summary }}
     if: ${{ needs.get_version.outputs.is_beta != 'true' }}
     uses: ./.github/workflows/generate-documentation.yml
     needs: [get_version, release]
@@ -799,8 +945,11 @@ jobs:
       - name: Notify Slack about workflow failure
         env:
           SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}
-          PKG_NAME: ${{ github.event.inputs.package_name }}
-          PKG_VERSION: ${{ needs.get_version.outputs.package_version }}
+          PACKAGE_LIST: ${{ needs.get_version.outputs.package_list || github.event.inputs.package_name }}
+          RELEASE_BRANCH: ${{ github.event.inputs.release_branch_name }}
+          RELEASED: ${{ needs.release.outputs.released }}
+          FAILED_AT: ${{ needs.release.outputs.current }}
+          FAILED_AT_PUBLISHED: ${{ needs.release.outputs.current_published }}
           NEEDS_JSON: ${{ toJson(needs) }}
         run: |
           set -euo pipefail
@@ -814,7 +963,17 @@ jobs:
             exit 0
           fi
 
-          MESSAGE="❌ Workflow failure for ${PKG_NAME}@${PKG_VERSION}. Release failed at ${FAILED_JOBS}. For details: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MESSAGE="❌ Workflow failure for ${RELEASE_BRANCH} (${PACKAGE_LIST:-no packages planned}). Release failed at ${FAILED_JOBS}."
+          # A failure while publishing: say what is on npm already. A new run
+          # with the same inputs releases only the rest.
+          if [ -n "${FAILED_AT}" ]; then
+            MESSAGE="${MESSAGE} Stopped at ${FAILED_AT}. Released: ${RELEASED:-none}."
+            if [ "${FAILED_AT_PUBLISHED}" = "true" ]; then
+              MESSAGE="${MESSAGE} ${FAILED_AT} is already on npm, but its tag or GitHub release was not created: create them by hand, because a new run skips it."
+            fi
+            MESSAGE="${MESSAGE} Start a new run with the same inputs to release the rest."
+          fi
+          MESSAGE="${MESSAGE} For details: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           curl -sS -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer $SLACK_TOKEN" \
             -H "Content-Type: application/json" \

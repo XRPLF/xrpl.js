@@ -25,7 +25,7 @@ All of which works in Node.js (tested on v22 and v24) & web browsers (tested for
 
 ### Requirements
 
-+ **[Node.js v22 or v24](https://nodejs.org/)** is recommended. Node.js v20 reached end-of-life on April 30, 2026 and is no longer tested. It may still work with v5.x, but support will be removed in the next major release. Other versions may work but are not frequently tested.
++ **[Node.js v22 or v24](https://nodejs.org/)** is recommended, and every xrpl.js package requires v22.12.0 or later. Other versions may work but are not frequently tested.
 
 ### Installing xrpl.js
 
@@ -114,3 +114,7 @@ You are also welcome to create an [issue](https://github.com/XRPLF/xrpl.js/issue
 - [#javascript in the XRPL Developer Discord for questions & support](https://xrpldevs.org)
 - [xrpl-announce (The mailing list for new xrpl.js versions)](https://groups.google.com/g/xrpl-announce)
 - [Applications that use xrpl.js](https://github.com/XRPLF/xrpl.js/blob/main/APPLICATIONS.md) (You can open a PR to add your project!)
+
+## License
+
+xrpl.js is licensed under the [ISC License](LICENSE). Each package under `packages/` also contains its own `LICENSE` file.
