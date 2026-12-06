@@ -1,3 +1,7 @@
+import {
+  FALCON_PRIVATE_KEY_BYTES,
+  FALCON_PUBLIC_KEY_BYTES,
+} from '../signing-schemes/falcon'
 import type { Algorithm, HexString, KeyType } from '../types'
 
 enum Prefix {
@@ -7,6 +11,9 @@ enum Prefix {
   SECP256K1_PUB_X_ODD_Y = 0x03,
   SECP256K1_PUB_XY = 0x04,
   SECP256K1_PRIVATE = 0x00,
+  // Falcon-512 key headers: 0x50 + logn (secret), 0x00 + logn (public), logn 9
+  FALCON_PRIVATE = 0x59,
+  FALCON_PUBLIC = 0x09,
 }
 
 type CompositeKey = `${KeyType}_${Prefix}_${number}`
@@ -21,6 +28,8 @@ type CompositeKey = `${KeyType}_${Prefix}_${number}`
  * | secp256k1 | Public (3)  |  0x04  |   65   | prefix + 32 x-bytes + 32 y-bytes                      | ecdsa-secp256k1 |
  * | secp256k1 | Private (1) |  None  |   32   | Uint256BE (0 < n < order)                             | ecdsa-secp256k1 |
  * | secp256k1 | Private (2) |  0x00  |   33   | prefix + Uint256BE (0 < n < order)                    | ecdsa-secp256k1 |
+ * | Falcon512 | Private     |  0x59  |  1281  | PQClean encoded secret key (f, g, F)                  |          falcon |
+ * | Falcon512 | Public      |  0x09  |  897   | PQClean encoded public key (h)                        |          falcon |
  *
  * Note: The 0x00 prefix for secpk256k1 Private (2) essentially 0 pads the number
  *       and the interpreted number is the same as 32 bytes.
@@ -33,6 +42,8 @@ const KEY_TYPES: Record<CompositeKey, Algorithm> = {
   [`public_${Prefix.SECP256K1_PUB_X}_33`]: 'ecdsa-secp256k1',
   [`public_${Prefix.SECP256K1_PUB_X_ODD_Y}_33`]: 'ecdsa-secp256k1',
   [`public_${Prefix.SECP256K1_PUB_XY}_65`]: 'ecdsa-secp256k1',
+  [`private_${Prefix.FALCON_PRIVATE}_${FALCON_PRIVATE_KEY_BYTES}`]: 'falcon',
+  [`public_${Prefix.FALCON_PUBLIC}_${FALCON_PUBLIC_KEY_BYTES}`]: 'falcon',
 }
 
 function getKeyInfo(key: HexString) {

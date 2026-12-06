@@ -5,6 +5,9 @@
 ### BREAKING CHANGES
 - Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
 
+### Added
+- Falcon-512 keys and padded (666-byte) signatures through `algorithm: 'falcon'`. The key comes from Falcon's keygen on SHAKE256("XRPL Falcon-512 key" || seed entropy) to 48 bytes. A Falcon seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'falcon'`. These keys work only on a network where the QuantumFalcon amendment of XRPLF/rippled `xrplf/falcon` is enabled.
+
 ## 3.1.0 (2026-09-11)
 
 ### BREAKING CHANGES

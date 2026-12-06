@@ -19,6 +19,7 @@ import {
 
 import secp256k1 from './signing-schemes/secp256k1'
 import ed25519 from './signing-schemes/ed25519'
+import falcon from './signing-schemes/falcon'
 
 const SEED_ENTROPY_LENGTH_BYTES = 16
 
@@ -42,7 +43,7 @@ function isUint8Array(value: unknown): value is Uint8Array {
 }
 
 function getSigningScheme(algorithm: Algorithm): SigningScheme {
-  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519 }
+  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519, falcon }
   return schemes[algorithm]
 }
 
@@ -52,7 +53,7 @@ function generateSeed(
     algorithm?: Algorithm
   } = {},
 ): string {
-  const VALID_ALGORITHMS: Algorithm[] = ['ecdsa-secp256k1', 'ed25519']
+  const VALID_ALGORITHMS: Algorithm[] = ['ecdsa-secp256k1', 'ed25519', 'falcon']
   assert.ok(
     !options.algorithm || VALID_ALGORITHMS.includes(options.algorithm),
     `Unsupported algorithm: ${options.algorithm}. Use one of: ${VALID_ALGORITHMS.join(', ')}`,
@@ -72,7 +73,11 @@ function generateSeed(
     `entropy must be exactly ${SEED_ENTROPY_LENGTH_BYTES} bytes`,
   )
   const entropy = supplied ?? randomBytes(SEED_ENTROPY_LENGTH_BYTES)
-  const type = options.algorithm === 'ecdsa-secp256k1' ? 'secp256k1' : 'ed25519'
+  // xrpld encodes a Falcon seed as a family seed, like secp256k1
+  const type =
+    options.algorithm === 'ecdsa-secp256k1' || options.algorithm === 'falcon'
+      ? 'secp256k1'
+      : 'ed25519'
   return encodeSeed(entropy, type)
 }
 
@@ -86,8 +91,10 @@ function deriveKeypair(
 ): KeyPair {
   const decoded = decodeSeed(seed)
   const proposedAlgorithm = options?.algorithm ?? decoded.type
-  const algorithm =
-    proposedAlgorithm === 'ed25519' ? 'ed25519' : 'ecdsa-secp256k1'
+  const algorithm: Algorithm =
+    proposedAlgorithm === 'ed25519' || proposedAlgorithm === 'falcon'
+      ? proposedAlgorithm
+      : 'ecdsa-secp256k1'
   const scheme = getSigningScheme(algorithm)
   const keypair = scheme.deriveKeypair(decoded.bytes, options)
   const messageToVerify = Sha512.half('This test message should verify.')
