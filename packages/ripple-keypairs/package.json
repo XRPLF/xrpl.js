@@ -1,6 +1,6 @@
 {
   "name": "ripple-keypairs",
-  "version": "4.0.0",
+  "version": "4.0.0-beta.0",
   "description": "Cryptographic key pairs for the XRP Ledger",
   "scripts": {
     "build": "tsc --build tsconfig.build.json",
@@ -20,8 +20,8 @@
   },
   "dependencies": {
     "@noble/curves": "^2.2.0",
-    "@xrplf/isomorphic": "^2.0.0",
-    "ripple-address-codec": "^6.0.0"
+    "@xrplf/isomorphic": "^2.0.0-beta.0",
+    "ripple-address-codec": "^6.0.0-beta.0"
   },
   "keywords": [
     "ripple",
