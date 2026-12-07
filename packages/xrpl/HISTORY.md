@@ -14,6 +14,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * Drop support for Node.js 20, which reached end-of-life on April 30, 2026. `xrpl` now requires Node.js 22.12.0 or later.
 * `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. If you sign with a regular key, create the wallet with `masterAddress` set to the account's address, for example `Wallet.fromSeed(regularKeySeed, { masterAddress })`. Before, `Wallet.sign` signed for any `Account`, so signing with the wrong wallet only failed when rippled rejected the transaction.
 
+### Fixed
+* `OracleSet` validation now accepts a `Scale` of up to 20, matching the maximum in rippled and XLS-47. It previously rejected values from 11 to 20. A fractional `Scale`, which the binary codec cannot encode, is now rejected. ([#3435](https://github.com/XRPLF/xrpl.js/issues/3435))
+
 ## 5.4.0 (2026-12-02)
 
 ### Changed
