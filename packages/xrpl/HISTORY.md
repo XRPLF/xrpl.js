@@ -16,6 +16,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ### Added
 * `ECDSA.falcon`, for `Wallet.generate` and for `Wallet.fromSeed` with `algorithm`. These keys work only on a network where the QuantumFalcon amendment of XRPLF/rippled `xrplf/falcon` is enabled.
+* `ECDSA.sphincs` (SLH-DSA-SHA2-128s), for `Wallet.generate` and for `Wallet.fromSeed` with `algorithm`. These keys work only on a network where the QuantumSphincs amendment of XRPLF/rippled `xrplf/sphincs` is enabled.
 
 ## 5.4.0 (2026-12-02)
 
