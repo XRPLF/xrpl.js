@@ -147,6 +147,26 @@ describe('API: XRPL Secret Numbers', () => {
     })
   })
 
+  describe('Account based on entropy, sphincs algorithm', () => {
+    // The seed, key and address of ripple-keypairs' sphincs vector
+    const account = new Account(
+      hexToBytes('000102030405060708090A0B0C0D0E0F'),
+      'sphincs',
+    )
+
+    it('familySeed is a family seed', () => {
+      expect(account.getFamilySeed()).toEqual('sp6JdwovBCsiwnMhXuvZGZtPUoGVj')
+    })
+    it('keypair is the sphincs keypair', () => {
+      expect(account.getKeypair().publicKey).toEqual(
+        'F52E3163E853BA48FAF24874FCB9FFC10E724D2A89AD0637E16D7D191C6FA1B80C',
+      )
+    })
+    it('address is derived from the sphincs public key', () => {
+      expect(account.getAddress()).toEqual('rttzSwqc7szsNFgPoRFk1qgwMajehKCXV')
+    })
+  })
+
   describe('Checksum error', () => {
     const secret = [
       '084677',
