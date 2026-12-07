@@ -851,7 +851,9 @@ jobs:
               echo "current_published=false"
             } >> "$GITHUB_OUTPUT"
 
-            PKG="dist/$(jq -er --arg d "${PKG_DIR}" '.[$d]' dist/index.json)"
+            # The leading ./ matters: npm reads "dist/<file>.tgz" as a GitHub
+            # "owner/repo" shorthand and tries to clone it.
+            PKG="./dist/$(jq -er --arg d "${PKG_DIR}" '.[$d]' dist/index.json)"
             # The tarball must be the package and version that was planned and
             # reviewed, not a later state of the branch.
             TARBALL_ID="$(tar -xzOf "${PKG}" package/package.json | jq -er '"\(.name)@\(.version)"')"
