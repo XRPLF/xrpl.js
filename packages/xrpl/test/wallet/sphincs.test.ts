@@ -2,7 +2,7 @@ import { assert } from 'chai'
 import { decode, encodeForSigning } from 'ripple-binary-codec'
 import { verify } from 'ripple-keypairs'
 
-import { Payment, verifySignature } from '../../src'
+import { hashes, Payment, verifySignature } from '../../src'
 import ECDSA from '../../src/ECDSA'
 import { Wallet } from '../../src/Wallet'
 import vector from '../fixtures/rippled/sphincsPayment.json'
@@ -10,9 +10,11 @@ import vector from '../fixtures/rippled/sphincsPayment.json'
 // The vector's key is slhdsa-c's (liboqs 0.16.0) keygen of the seed's seed48,
 // and its blob carries slhdsa-c's signature over the Payment's signing data,
 // serialized by hand. The address and seed are computed apart from xrpl.js.
+// The address and public key equal a standalone xrpld's (rippled
+// xrplf/sphincs) wallet_propose of the seed with key_type sphincs. The xrpld
+// blob and hash are that xrpld's sign, offline, of the same Payment.
 
-// Deriving a key signs once, and one SLH-DSA-SHA2-128s sign in
-// @noble/post-quantum takes about 1.3 s
+// One SLH-DSA-SHA2-128s sign in @noble/post-quantum takes about 1.3 s
 const SIGN_TIMEOUT_MS = 30000
 
 describe('Wallet with a SPHINCS+ key', function () {
@@ -34,6 +36,25 @@ describe('Wallet with a SPHINCS+ key', function () {
     assert.equal(decoded.Account, vector.address)
     assert.equal(decoded.SigningPubKey, vector.publicKey)
     assert.lengthOf(decoded.TxnSignature as string, 7856 * 2)
+  })
+
+  it('verifySignature accepts the transaction xrpld signed', function () {
+    assert.isTrue(verifySignature(vector.xrpldSignedBlob))
+    const decoded = decode(vector.xrpldSignedBlob)
+    assert.equal(decoded.Account, vector.address)
+    assert.equal(decoded.SigningPubKey, vector.publicKey)
+    assert.lengthOf(decoded.TxnSignature as string, 7856 * 2)
+    assert.equal(hashes.hashSignedTx(vector.xrpldSignedBlob), vector.xrpldHash)
+  })
+
+  it('encodes the signing data xrpld signed from the transaction JSON', function () {
+    const { TxnSignature, ...signedFields } = decode(vector.xrpldSignedBlob)
+    const signingData = encodeForSigning({
+      ...vector.transaction,
+      SigningPubKey: vector.publicKey,
+    })
+    assert.equal(signingData, encodeForSigning(signedFields))
+    assert.isTrue(verify(signingData, TxnSignature as string, vector.publicKey))
   })
 
   it('encodes the signing data slhdsa-c signed from the transaction JSON', function () {
