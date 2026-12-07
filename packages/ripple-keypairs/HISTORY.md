@@ -7,6 +7,7 @@
 
 ### Added
 - Falcon-512 keys and padded (666-byte) signatures through `algorithm: 'falcon'`. The key comes from Falcon's keygen on SHAKE256("XRPL Falcon-512 key" || seed entropy) to 48 bytes. A Falcon seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'falcon'`. These keys work only on a network where the QuantumFalcon amendment of XRPLF/rippled `xrplf/falcon` is enabled.
+- SLH-DSA-SHA2-128s (FIPS 205 SPHINCS+, pure, empty context) keys and 7,856-byte signatures through `algorithm: 'sphincs'`. Keys carry a 0xF5 header: a 33-byte public key and a 65-byte private key. The key comes from SLH-DSA keygen on SHAKE256("XRPL SLH-DSA-SHA2-128s key" || seed entropy) to 48 bytes (SK.seed, SK.prf, PK.seed). A SPHINCS+ seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'sphincs'`. One signature takes about 1.3 s in Node. These keys work only on a network where the QuantumSphincs amendment of XRPLF/rippled `xrplf/sphincs` is enabled.
 
 ## 3.1.0 (2026-09-11)
 

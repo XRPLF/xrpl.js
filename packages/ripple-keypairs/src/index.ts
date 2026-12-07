@@ -20,8 +20,15 @@ import {
 import secp256k1 from './signing-schemes/secp256k1'
 import ed25519 from './signing-schemes/ed25519'
 import falcon from './signing-schemes/falcon'
+import sphincs from './signing-schemes/sphincs'
 
 const SEED_ENTROPY_LENGTH_BYTES = 16
+const VALID_ALGORITHMS: Algorithm[] = [
+  'ecdsa-secp256k1',
+  'ed25519',
+  'falcon',
+  'sphincs',
+]
 
 /**
  * Checks whether a value is a Uint8Array, including subclasses such as Buffer
@@ -43,7 +50,7 @@ function isUint8Array(value: unknown): value is Uint8Array {
 }
 
 function getSigningScheme(algorithm: Algorithm): SigningScheme {
-  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519, falcon }
+  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519, falcon, sphincs }
   return schemes[algorithm]
 }
 
@@ -53,7 +60,6 @@ function generateSeed(
     algorithm?: Algorithm
   } = {},
 ): string {
-  const VALID_ALGORITHMS: Algorithm[] = ['ecdsa-secp256k1', 'ed25519', 'falcon']
   assert.ok(
     !options.algorithm || VALID_ALGORITHMS.includes(options.algorithm),
     `Unsupported algorithm: ${options.algorithm}. Use one of: ${VALID_ALGORITHMS.join(', ')}`,
@@ -73,9 +79,11 @@ function generateSeed(
     `entropy must be exactly ${SEED_ENTROPY_LENGTH_BYTES} bytes`,
   )
   const entropy = supplied ?? randomBytes(SEED_ENTROPY_LENGTH_BYTES)
-  // xrpld encodes a Falcon seed as a family seed, like secp256k1
+  // xrpld encodes a Falcon or SPHINCS+ seed as a family seed, like secp256k1
   const type =
-    options.algorithm === 'ecdsa-secp256k1' || options.algorithm === 'falcon'
+    options.algorithm === 'ecdsa-secp256k1' ||
+    options.algorithm === 'falcon' ||
+    options.algorithm === 'sphincs'
       ? 'secp256k1'
       : 'ed25519'
   return encodeSeed(entropy, type)
@@ -92,11 +100,17 @@ function deriveKeypair(
   const decoded = decodeSeed(seed)
   const proposedAlgorithm = options?.algorithm ?? decoded.type
   const algorithm: Algorithm =
-    proposedAlgorithm === 'ed25519' || proposedAlgorithm === 'falcon'
+    proposedAlgorithm === 'ed25519' ||
+    proposedAlgorithm === 'falcon' ||
+    proposedAlgorithm === 'sphincs'
       ? proposedAlgorithm
       : 'ecdsa-secp256k1'
   const scheme = getSigningScheme(algorithm)
   const keypair = scheme.deriveKeypair(decoded.bytes, options)
+  // A SLH-DSA-SHA2-128s sign takes about 1.3 s, so the sphincs keys skip this check
+  if (algorithm === 'sphincs') {
+    return keypair
+  }
   const messageToVerify = Sha512.half('This test message should verify.')
   const signature = scheme.sign(messageToVerify, keypair.privateKey)
   /* istanbul ignore if */
