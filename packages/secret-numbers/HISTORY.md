@@ -10,6 +10,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 ### Added
 * `Account` accepts the `dilithium` algorithm of `ripple-keypairs` and derives its keypair with that algorithm. These keys work only on a network where the Quantum amendment of XRPLF/rippled#8815 is enabled.
 * `Account` accepts the `falcon` algorithm of `ripple-keypairs` and derives its keypair with that algorithm. These keys work only on a network where the QuantumFalcon amendment of XRPLF/rippled `xrplf/falcon` is enabled.
+* `Account` accepts the `sphincs` algorithm of `ripple-keypairs`. These keys work only on a network where the QuantumSphincs amendment of XRPLF/rippled `xrplf/sphincs` is enabled.
 
 ## 3.0.0 (2026-06-05)
 

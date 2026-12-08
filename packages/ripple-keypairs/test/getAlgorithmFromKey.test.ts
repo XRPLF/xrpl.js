@@ -68,6 +68,7 @@ describe('getAlgorithmFromKey', () => {
         dilithium         - Prefix: None   Length: 2560 bytes
         uov               - Prefix: 0xf0   Length: 34 bytes
         falcon            - Prefix: 0x59   Length: 1281 bytes
+        sphincs           - Prefix: 0xf5   Length: 65 bytes
     `),
         )
       }
@@ -100,6 +101,7 @@ describe('getAlgorithmFromKey', () => {
       uov               - Prefix: 0xf1   Length: 21 bytes
       uov               - Prefix: 0xf2   Length: 33 bytes
       falcon            - Prefix: 0x09   Length: 897 bytes
+      sphincs           - Prefix: 0xf5   Length: 33 bytes
     `),
         )
       }

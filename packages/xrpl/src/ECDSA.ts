@@ -4,6 +4,7 @@ enum ECDSA {
   dilithium = 'dilithium',
   uov = 'uov',
   falcon = 'falcon',
+  sphincs = 'sphincs',
 }
 
 export default ECDSA

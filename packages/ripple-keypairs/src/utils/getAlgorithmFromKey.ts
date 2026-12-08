@@ -12,6 +12,10 @@ import {
   FALCON_PRIVATE_KEY_BYTES,
   FALCON_PUBLIC_KEY_BYTES,
 } from '../signing-schemes/falcon'
+import {
+  SPHINCS_PRIVATE_KEY_BYTES,
+  SPHINCS_PUBLIC_KEY_BYTES,
+} from '../signing-schemes/sphincs'
 import type { Algorithm, HexString, KeyType } from '../types'
 
 enum Prefix {
@@ -27,6 +31,8 @@ enum Prefix {
   // Falcon-512 key headers: 0x50 + logn (secret), 0x00 + logn (public), logn 9
   FALCON_PRIVATE = 0x59,
   FALCON_PUBLIC = 0x09,
+  // xrpld's SLH-DSA-SHA2-128s key header, on the public and the secret key
+  SPHINCS = 0xf5,
 }
 
 type CompositeKey = `${KeyType}_${Prefix}_${number}`
@@ -49,6 +55,8 @@ type CompositeKey = `${KeyType}_${Prefix}_${number}`
  * | UOV       | Public (3)  |  0xF2  |   33   | validator reference: prefix + key hash (no verify)    |             uov |
  * | Falcon512 | Private     |  0x59  |  1281  | PQClean encoded secret key (f, g, F)                  |          falcon |
  * | Falcon512 | Public      |  0x09  |  897   | PQClean encoded public key (h)                        |          falcon |
+ * | SLH-DSA   | Private     |  0xF5  |   65   | prefix + SK.seed + SK.prf + PK.seed + PK.root         |         sphincs |
+ * | SLH-DSA   | Public      |  0xF5  |   33   | prefix + PK.seed + PK.root                            |         sphincs |
  *
  * Note: The 0x00 prefix for secpk256k1 Private (2) essentially 0 pads the number
  *       and the interpreted number is the same as 32 bytes.
@@ -71,6 +79,8 @@ const KEY_TYPES: Record<CompositeKey, Algorithm> = {
     'uov',
   [`private_${Prefix.FALCON_PRIVATE}_${FALCON_PRIVATE_KEY_BYTES}`]: 'falcon',
   [`public_${Prefix.FALCON_PUBLIC}_${FALCON_PUBLIC_KEY_BYTES}`]: 'falcon',
+  [`private_${Prefix.SPHINCS}_${SPHINCS_PRIVATE_KEY_BYTES}`]: 'sphincs',
+  [`public_${Prefix.SPHINCS}_${SPHINCS_PUBLIC_KEY_BYTES}`]: 'sphincs',
 }
 
 // Key lengths that carry no prefix byte

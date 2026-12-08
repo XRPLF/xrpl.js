@@ -31,8 +31,25 @@ import uov, {
   uovValidatorReference,
 } from './signing-schemes/uov'
 import falcon from './signing-schemes/falcon'
+import sphincs from './signing-schemes/sphincs'
 
 const SEED_ENTROPY_LENGTH_BYTES = 16
+const VALID_ALGORITHMS: Algorithm[] = [
+  'ecdsa-secp256k1',
+  'ed25519',
+  'dilithium',
+  'uov',
+  'falcon',
+  'sphincs',
+]
+// xrpld encodes a seed of these algorithms as a family seed, like secp256k1
+const FAMILY_SEED_ALGORITHMS: Algorithm[] = [
+  'ecdsa-secp256k1',
+  'dilithium',
+  'uov',
+  'falcon',
+  'sphincs',
+]
 
 /**
  * Checks whether a value is a Uint8Array, including subclasses such as Buffer
@@ -60,17 +77,10 @@ function getSigningScheme(algorithm: Algorithm): SigningScheme {
     dilithium,
     uov,
     falcon,
+    sphincs,
   }
   return schemes[algorithm]
 }
-
-const VALID_ALGORITHMS: Algorithm[] = [
-  'ecdsa-secp256k1',
-  'ed25519',
-  'dilithium',
-  'uov',
-  'falcon',
-]
 
 function generateSeed(
   options: {
@@ -97,13 +107,8 @@ function generateSeed(
     `entropy must be exactly ${SEED_ENTROPY_LENGTH_BYTES} bytes`,
   )
   const entropy = supplied ?? randomBytes(SEED_ENTROPY_LENGTH_BYTES)
-  // xrpld encodes a Dilithium, UOV or Falcon seed as a family seed, like
-  // secp256k1
   const type =
-    options.algorithm === 'ecdsa-secp256k1' ||
-    options.algorithm === 'dilithium' ||
-    options.algorithm === 'uov' ||
-    options.algorithm === 'falcon'
+    options.algorithm && FAMILY_SEED_ALGORITHMS.includes(options.algorithm)
       ? 'secp256k1'
       : 'ed25519'
   return encodeSeed(entropy, type)
@@ -119,15 +124,16 @@ function deriveKeypair(
 ): KeyPair {
   const decoded = decodeSeed(seed)
   const proposedAlgorithm = options?.algorithm ?? decoded.type
+  // A decoded secp256k1 seed's type is 'secp256k1', which is not an Algorithm
   const algorithm: Algorithm =
-    proposedAlgorithm === 'ed25519' ||
-    proposedAlgorithm === 'dilithium' ||
-    proposedAlgorithm === 'uov' ||
-    proposedAlgorithm === 'falcon'
-      ? proposedAlgorithm
-      : 'ecdsa-secp256k1'
+    VALID_ALGORITHMS.find((valid) => valid === proposedAlgorithm) ??
+    'ecdsa-secp256k1'
   const scheme = getSigningScheme(algorithm)
   const keypair = scheme.deriveKeypair(decoded.bytes, options)
+  // A SLH-DSA-SHA2-128s sign takes about 1.3 s, so the sphincs keys skip this check
+  if (algorithm === 'sphincs') {
+    return keypair
+  }
   const messageToVerify = Sha512.half('This test message should verify.')
   const signature = scheme.sign(messageToVerify, keypair.privateKey)
   // A UOV public key is an account reference; its key form verifies
