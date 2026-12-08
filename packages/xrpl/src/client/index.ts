@@ -3,7 +3,6 @@
 /* eslint-disable max-lines -- Client is a large file w/ lots of imports/exports */
 import { EventEmitter } from 'eventemitter3'
 import { XrplDefinitions, XrplDefinitionsBase } from 'ripple-binary-codec'
-import type { DefinitionsData } from 'ripple-binary-codec/dist/enums/xrpl-definitions-base'
 
 import {
   RippledError,
@@ -640,12 +639,22 @@ class Client extends EventEmitter<EventTypes> {
     return this.connection.isConnected()
   }
 
+  /**
+   * Fetches the server's definitions (`server_definitions`) and stores them in
+   * `this.definitions`, so custom transaction types can be signed and submitted.
+   *
+   * @throws {XrplError} If the response did not include definitions.
+   */
   public async getDefinitions(): Promise<void> {
-    const response = await this.request({
+    const { result } = await this.request({
       command: 'server_definitions',
     })
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- response.result is the DefinitionsData
-    this.definitions = new XrplDefinitions(response.result as DefinitionsData)
+    if (result.TYPES === undefined) {
+      throw new XrplError(
+        'server_definitions response did not include definitions',
+      )
+    }
+    this.definitions = new XrplDefinitions(result)
   }
 
   /**
@@ -896,14 +905,19 @@ class Client extends EventEmitter<EventTypes> {
       definitions: this.definitions,
     })
 
-    const lastLedger = getLastLedgerSequence(signedTx)
+    const lastLedger = getLastLedgerSequence(signedTx, this.definitions)
     if (lastLedger == null) {
       throw new ValidationError(
         'Transaction must contain a LastLedgerSequence value for reliable submission.',
       )
     }
 
-    const response = await submitRequest(this, signedTx, opts?.failHard)
+    const response = await submitRequest(
+      this,
+      signedTx,
+      opts?.failHard,
+      this.definitions,
+    )
 
     if (response.result.engine_result.startsWith('tem')) {
       throw new XrplError(
@@ -911,7 +925,7 @@ class Client extends EventEmitter<EventTypes> {
       )
     }
 
-    const txHash = hashes.hashSignedTx(signedTx)
+    const txHash = hashes.hashSignedTx(signedTx, this.definitions)
     return waitForFinalTransactionOutcome(
       this,
       txHash,

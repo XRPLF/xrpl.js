@@ -60,7 +60,7 @@ export async function submitRequest(
     throw new ValidationError('Transaction must be signed.')
   }
 
-  if (isLoanSetMissingCounterpartySignature(signedTransaction)) {
+  if (isLoanSetMissingCounterpartySignature(signedTransaction, definitions)) {
     throw new ValidationError(
       "LoanSet requires the counterparty's signature (CounterpartySignature). Use signLoanSetByCounterparty before submitting.",
     )
@@ -73,7 +73,7 @@ export async function submitRequest(
   const request: SubmitRequest = {
     command: 'submit',
     tx_blob: signedTxEncoded,
-    fail_hard: isAccountDelete(signedTransaction) || failHard,
+    fail_hard: isAccountDelete(signedTransaction, definitions) || failHard,
   }
   return client.request(request)
 }
@@ -277,7 +277,7 @@ export async function getSignedTx(
     tx = await client.autofill(tx)
   }
 
-  return wallet.sign(tx).tx_blob
+  return wallet.sign(tx, undefined, definitions).tx_blob
 }
 
 // checks if there is a LastLedgerSequence as a part of the transaction
@@ -286,6 +286,7 @@ export async function getSignedTx(
  *
  * @param transaction - The transaction to retrieve the last ledger sequence from. It can be either a Transaction object or
  * a string (encode from ripple-binary-codec) representation of the transaction.
+ * @param definitions - Optional. Custom rippled types used to decode a string transaction. Used for sidechains and amendments.
  * @returns The last ledger sequence of the transaction, or null if not available.
  *
  * @example
@@ -302,15 +303,25 @@ export async function getSignedTx(
  */
 export function getLastLedgerSequence(
   transaction: Transaction | string,
+  definitions?: XrplDefinitionsBase,
 ): number | null {
-  const tx = typeof transaction === 'string' ? decode(transaction) : transaction
+  const tx =
+    typeof transaction === 'string'
+      ? decode(transaction, definitions)
+      : transaction
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- converts LastLedgerSeq to number if present.
   return tx.LastLedgerSequence as number | null
 }
 
 // checks if the transaction is an AccountDelete transaction
-function isAccountDelete(transaction: Transaction | string): boolean {
-  const tx = typeof transaction === 'string' ? decode(transaction) : transaction
+function isAccountDelete(
+  transaction: Transaction | string,
+  definitions?: XrplDefinitionsBase,
+): boolean {
+  const tx =
+    typeof transaction === 'string'
+      ? decode(transaction, definitions)
+      : transaction
   return tx.TransactionType === 'AccountDelete'
 }
 
@@ -318,7 +329,11 @@ function isAccountDelete(transaction: Transaction | string): boolean {
 // lacking the counterparty's signature
 function isLoanSetMissingCounterpartySignature(
   transaction: Transaction | string,
+  definitions?: XrplDefinitionsBase,
 ): boolean {
-  const tx = typeof transaction === 'string' ? decode(transaction) : transaction
+  const tx =
+    typeof transaction === 'string'
+      ? decode(transaction, definitions)
+      : transaction
   return tx.TransactionType === 'LoanSet' && tx.CounterpartySignature == null
 }
