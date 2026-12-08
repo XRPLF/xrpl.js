@@ -519,6 +519,8 @@ export { multisign, verifySignature } from './signer'
 
 export { authorizeChannel } from './authorizeChannel'
 
+export { decryptMemo, deriveKEMKeyPair, encryptMemo, kemKeySet } from './kem'
+
 export {
   signLoanSetByCounterparty,
   combineLoanSetCounterpartySigners,

@@ -20,6 +20,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * `ECDSA.falcon`, for `Wallet.generate` and for `Wallet.fromSeed` with `algorithm`. These keys work only on a network where the QuantumFalcon amendment of XRPLF/rippled `xrplf/falcon` is enabled.
 * `ECDSA.sphincs` (SLH-DSA-SHA2-128s), for `Wallet.generate` and for `Wallet.fromSeed` with `algorithm`. These keys work only on a network where the QuantumSphincs amendment of XRPLF/rippled `xrplf/sphincs` is enabled.
 * `KEMKeySet` registers, replaces or deletes an account's ML-KEM-1024 key (`KEMPublicKey`, 1,568 bytes), and the `KEMPublicKey` ledger entry holds it; `ledger_entry` takes `kem_public_key`. These need the QuantumKEM amendment.
+* `deriveKEMKeyPair` derives a wallet's ML-KEM-1024 key pair from its seed, `kemKeySet` builds the transaction that registers it, and `encryptMemo` and `decryptMemo` make and open a memo (`MemoType` `ml-kem-1024/aes-256-gcm`) that only the holder of the key can read.
 
 ## 5.4.0 (2026-12-02)
 
