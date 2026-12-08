@@ -17,6 +17,7 @@ import FeeSettings, {
   FeeSettingsPostAmendmentFields,
   FEE_SETTINGS_ID,
 } from './FeeSettings'
+import KEMPublicKey from './KEMPublicKey'
 import { Ledger, LedgerV1 } from './Ledger'
 import { LedgerEntry, LedgerEntryFilter } from './LedgerEntry'
 import LedgerHashes from './LedgerHashes'
@@ -64,6 +65,7 @@ export {
   FeeSettings,
   FeeSettingsPreAmendmentFields,
   FeeSettingsPostAmendmentFields,
+  KEMPublicKey,
   Ledger,
   LedgerV1,
   LedgerEntryFilter,

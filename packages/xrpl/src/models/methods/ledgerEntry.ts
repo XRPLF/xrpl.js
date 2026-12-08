@@ -150,6 +150,12 @@ export interface LedgerEntryRequest extends BaseRequest, LookupByLedgerRequest {
     | string
 
   /**
+   * The KEMPublicKey entry to retrieve: the address of the account that
+   * registered the key.
+   */
+  kem_public_key?: string
+
+  /**
    * The Offer object to retrieve. If a string, interpret as the unique object
    * ID to the Offer. If an object, requires the sub-fields `account` and `seq`
    * to uniquely identify the offer.

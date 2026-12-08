@@ -10,6 +10,7 @@ import DID from './DID'
 import DirectoryNode from './DirectoryNode'
 import Escrow from './Escrow'
 import FeeSettings from './FeeSettings'
+import KEMPublicKey from './KEMPublicKey'
 import LedgerHashes from './LedgerHashes'
 import Loan from './Loan'
 import LoanBroker from './LoanBroker'
@@ -43,6 +44,7 @@ type LedgerEntry =
   | DirectoryNode
   | Escrow
   | FeeSettings
+  | KEMPublicKey
   | LedgerHashes
   | Loan
   | LoanBroker
@@ -77,6 +79,7 @@ type LedgerEntryFilter =
   | 'escrow'
   | 'fee'
   | 'hashes'
+  | 'kem_public_key'
   | 'loan'
   | 'loan_broker'
   | 'mpt_issuance'

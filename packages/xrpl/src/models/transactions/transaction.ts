@@ -54,6 +54,7 @@ import { EnableAmendment } from './enableAmendment'
 import { EscrowCancel, validateEscrowCancel } from './escrowCancel'
 import { EscrowCreate, validateEscrowCreate } from './escrowCreate'
 import { EscrowFinish, validateEscrowFinish } from './escrowFinish'
+import { KEMKeySet, validateKEMKeySet } from './kemKeySet'
 import {
   LoanBrokerCoverClawback,
   validateLoanBrokerCoverClawback,
@@ -206,6 +207,7 @@ export type SubmittableTransaction =
   | EscrowCancel
   | EscrowCreate
   | EscrowFinish
+  | KEMKeySet
   | LoanBrokerSet
   | LoanBrokerCoverClawback
   | LoanBrokerCoverDeposit
@@ -438,6 +440,10 @@ export function validate(transaction: Record<string, unknown>): void {
 
     case 'EscrowFinish':
       validateEscrowFinish(tx)
+      break
+
+    case 'KEMKeySet':
+      validateKEMKeySet(tx)
       break
 
     case 'LoanBrokerCoverClawback':
