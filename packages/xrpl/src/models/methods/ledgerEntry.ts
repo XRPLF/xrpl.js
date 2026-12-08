@@ -252,10 +252,6 @@ export interface LedgerEntryAMMRequest extends LedgerEntryRequest {
   amm: Required<LedgerEntryRequest>['amm']
 }
 
-export interface LedgerEntryBridgeAccountRequest extends LedgerEntryRequest {
-  bridge_account: Required<LedgerEntryRequest>['bridge_account']
-}
-
 export interface LedgerEntryBridgeRequest extends LedgerEntryRequest {
   bridge: Required<LedgerEntryRequest>['bridge']
 }

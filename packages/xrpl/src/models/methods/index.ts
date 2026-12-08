@@ -142,7 +142,6 @@ import {
   LedgerEntryResponse,
   LedgerEntryAccountRootRequest,
   LedgerEntryAMMRequest,
-  LedgerEntryBridgeAccountRequest,
   LedgerEntryBridgeRequest,
   LedgerEntryCheckRequest,
   LedgerEntryCredentialRequest,
@@ -274,7 +273,6 @@ type Request =
   | LedgerEntryJsonRequest
   | LedgerEntryAccountRootRequest
   | LedgerEntryAMMRequest
-  | LedgerEntryBridgeAccountRequest
   | LedgerEntryBridgeRequest
   | LedgerEntryCheckRequest
   | LedgerEntryCredentialRequest
@@ -502,8 +500,6 @@ export type RequestResponseMap<
   ? LedgerEntryLookupResponse<T, AccountRoot>
   : T extends LedgerEntryAMMRequest
   ? LedgerEntryLookupResponse<T, AMM>
-  : T extends LedgerEntryBridgeAccountRequest
-  ? LedgerEntryLookupResponse<T, Bridge>
   : T extends LedgerEntryBridgeRequest
   ? LedgerEntryLookupResponse<T, Bridge>
   : T extends LedgerEntryCheckRequest
@@ -704,7 +700,6 @@ export {
   LedgerEntryAccountRootRequest,
   LedgerEntryAMMRequest,
   LedgerEntryBridgeRequest,
-  LedgerEntryBridgeAccountRequest,
   LedgerEntryCheckRequest,
   LedgerEntryCredentialRequest,
   LedgerEntryDelegateRequest,
