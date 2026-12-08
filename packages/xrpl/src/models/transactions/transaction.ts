@@ -287,6 +287,8 @@ export interface TransactionAndMetadata<
  *
  * @param transaction - A Transaction.
  * @param customDefinitions - Optional parameter to validate against a custom definition.
+ * A transaction type that exists only in the custom definitions gets common-field (base transaction)
+ * validation only; no type-specific field validation runs for it.
  * @throws ValidationError When the Transaction is malformed.
  * @category Utilities
  */

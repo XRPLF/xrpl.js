@@ -6,7 +6,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ### Added
 * Adds support for Custom Definitions to `client.submit()` and `client.submitAndWait()`
-* Custom definitions support for `util.encode`, `util.decode`, `util.encodeForSigning` and `Wallet.sign`.
+* Custom definitions support for `util.encode`, `util.decode`, `util.encodeForSigning`, `Wallet.sign`, and `client.getDefinitions()` / `client.definitions`.
 
 ### Changed
 * Some transaction validation error messages changed.
