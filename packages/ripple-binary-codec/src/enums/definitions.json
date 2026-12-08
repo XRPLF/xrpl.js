@@ -2329,6 +2329,16 @@
       }
     ],
     [
+      "KEMPublicKey",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": true,
+        "nth": 244,
+        "type": "Blob"
+      }
+    ],
+    [
       "Account",
       {
         "isSerialized": true,
@@ -4305,6 +4315,28 @@
         "optionality": 1
       }
     ],
+    "KEMPublicKey": [
+      {
+        "name": "Account",
+        "optionality": 0
+      },
+      {
+        "name": "KEMPublicKey",
+        "optionality": 0
+      },
+      {
+        "name": "OwnerNode",
+        "optionality": 0
+      },
+      {
+        "name": "PreviousTxnID",
+        "optionality": 0
+      },
+      {
+        "name": "PreviousTxnLgrSeq",
+        "optionality": 0
+      }
+    ],
     "LedgerHashes": [
       {
         "name": "FirstLedgerSequence",
@@ -5242,6 +5274,7 @@
     "Escrow": 117,
     "FeeSettings": 115,
     "Invalid": -1,
+    "KEMPublicKey": 539,
     "LedgerHashes": 104,
     "Loan": 137,
     "LoanBroker": 136,
@@ -5938,6 +5971,12 @@
       },
       {
         "name": "CredentialIDs",
+        "optionality": 1
+      }
+    ],
+    "KEMKeySet": [
+      {
+        "name": "KEMPublicKey",
         "optionality": 1
       }
     ],
@@ -7224,6 +7263,7 @@
     "EscrowCreate": 1,
     "EscrowFinish": 2,
     "Invalid": -1,
+    "KEMKeySet": 254,
     "LedgerStateFix": 53,
     "LoanBrokerCoverClawback": 78,
     "LoanBrokerCoverDeposit": 76,

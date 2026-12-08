@@ -8,6 +8,7 @@
 ### Added
 * Definitions for UOV keys of the QuantumUOV amendment: the `PQKeySet` transaction (242), the `PQPublicKey` ledger entry (0x0214), the fields `PQPublicKeyType`, `PQPublicKeyData`, `PQPublicKey`, `PQKeySignature` (not signed) and `PQKeyID`, and `terNO_PQ_KEY`.
 * Note (branch xrplf/alphanet-quantum-uov): the UOV numbers are those of XRPLF/rippled `xrplf/alphanet-quantum-uov` at `09586011b2` (`server_definitions`): `PQKeySet` 242, `PQPublicKey` 0x0214, `PQPublicKeyType` UInt8 247, `PQPublicKeyData`, `PQPublicKey` and `PQKeySignature` Blob 245 to 247, `PQKeyID` Hash160 254, `terNO_PQ_KEY` -1. Only these entries were taken from that node.
+* Definitions for ML-KEM-1024 account keys of the QuantumKEM amendment, at the numbers of XRPLF/rippled `xrplf/alphanet-pq-kem` (`server_definitions`): the `KEMKeySet` transaction (254), the `KEMPublicKey` ledger entry (0x021B) and the `KEMPublicKey` field (Blob 244).
 
 ## 2.11.1 (2026-12-02)
 

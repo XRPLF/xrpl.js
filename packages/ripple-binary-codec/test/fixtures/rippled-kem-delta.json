@@ -1,0 +1,22 @@
+{
+  "FIELDS": [
+    [
+      "KEMPublicKey",
+      {
+        "isSerialized": true,
+        "isSigningField": true,
+        "isVLEncoded": true,
+        "nth": 244,
+        "type": "Blob"
+      }
+    ]
+  ],
+  "LEDGER_ENTRY_TYPES": {
+    "KEMPublicKey": 539
+  },
+  "TRANSACTION_RESULTS": {},
+  "TRANSACTION_TYPES": {
+    "KEMKeySet": 254
+  },
+  "TYPES": {}
+}

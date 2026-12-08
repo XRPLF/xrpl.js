@@ -1,3 +1,4 @@
+import kemDelta from './fixtures/rippled-kem-delta.json'
 import quantumDelta from './fixtures/rippled-quantum-delta.json'
 import uovDelta from './fixtures/rippled-uov-delta.json'
 import definitions from '../src/enums/definitions.json'
@@ -24,6 +25,7 @@ const deltas: Array<[string, Delta]> = [
   ['rippled-quantum-delta.json', quantumDelta],
   // JSON imports type FIELDS entries as arrays, not as [name, field] pairs
   ['rippled-uov-delta.json', uovDelta as unknown as Delta],
+  ['rippled-kem-delta.json', kemDelta as unknown as Delta],
 ]
 const maps = definitions as unknown as Record<string, Record<string, number>>
 const fields = new Map(
