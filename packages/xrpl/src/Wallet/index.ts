@@ -424,7 +424,7 @@ export class Wallet {
       assertSingleSignerMatchesTransaction(tx, this.classicAddress)
     }
 
-    const txToSignAndEncode = withNumericFlags(tx)
+    const txToSignAndEncode = withNumericFlags(tx, definitions)
 
     if (multisignAddress) {
       txToSignAndEncode.SigningPubKey = ''

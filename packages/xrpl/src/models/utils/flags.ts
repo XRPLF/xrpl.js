@@ -1,4 +1,6 @@
 /* eslint-disable no-bitwise -- flags require bitwise operations */
+import { XrplDefinitionsBase } from 'ripple-binary-codec'
+
 import { ValidationError } from '../../errors'
 import {
   AccountRootFlagsInterface,
@@ -171,9 +173,15 @@ export function setTransactionFlagsToNumber(tx: Transaction): void {
  * Returns a Transaction's Flags as its numeric representation.
  *
  * @param tx - A Transaction to parse Flags for
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
+ * Only consulted for a TransactionType that has no built-in flags: its flag names are then read from
+ * the definitions' `TRANSACTION_FLAGS` (the type's own flags and the `universal` ones).
  * @returns A numerical representation of a Transaction's Flags
  */
-export function convertTxFlagsToNumber(tx: Transaction): number {
+export function convertTxFlagsToNumber(
+  tx: Transaction,
+  definitions?: XrplDefinitionsBase,
+): number {
   const txFlags = tx.Flags
   if (txFlags == null) {
     return 0
@@ -195,15 +203,24 @@ export function convertTxFlagsToNumber(tx: Transaction): number {
     }, 0)
   }
 
-  return Object.keys(txFlags).reduce((resultFlags, flag) => {
-    if (GlobalFlags[flag] == null) {
-      throw new ValidationError(
-        `Invalid flag ${flag}. Valid flags are ${JSON.stringify(GlobalFlags)}`,
-      )
-    }
+  const validFlags: Record<string, number | undefined> = {
+    ...GlobalFlags,
+    ...definitions?.transactionFlags.universal,
+    ...definitions?.transactionFlags[tx.TransactionType],
+  }
+  // `>>> 0`: custom flags can use bit 31, which `|` would turn negative.
+  return (
+    Object.keys(txFlags).reduce((resultFlags, flag) => {
+      const value = validFlags[flag]
+      if (value == null) {
+        throw new ValidationError(
+          `Invalid flag ${flag}. Valid flags are ${JSON.stringify(validFlags)}`,
+        )
+      }
 
-    return txFlags[flag] ? resultFlags | GlobalFlags[flag] : resultFlags
-  }, 0)
+      return txFlags[flag] ? resultFlags | value : resultFlags
+    }, 0) >>> 0
+  )
 }
 
 /**

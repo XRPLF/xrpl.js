@@ -80,12 +80,16 @@ export function assertSingleSignerMatchesTransaction(
  * transactions, encoded as a number.
  *
  * @param tx - The transaction to normalize.
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns A copy of `tx` with numeric `Flags`.
  */
-export function withNumericFlags(tx: Transaction): Transaction {
+export function withNumericFlags(
+  tx: Transaction,
+  definitions?: XrplDefinitionsBase,
+): Transaction {
   const normalized = { ...tx }
   if (typeof normalized.Flags === 'object') {
-    normalized.Flags = convertTxFlagsToNumber(tx)
+    normalized.Flags = convertTxFlagsToNumber(tx, definitions)
   }
   if (normalized.TransactionType === 'Batch') {
     normalized.RawTransactions = normalized.RawTransactions.map(
@@ -94,7 +98,7 @@ export function withNumericFlags(tx: Transaction): Transaction {
           typeof RawTransaction.Flags === 'object'
             ? {
                 ...RawTransaction,
-                Flags: convertTxFlagsToNumber(RawTransaction),
+                Flags: convertTxFlagsToNumber(RawTransaction, definitions),
               }
             : RawTransaction,
       }),

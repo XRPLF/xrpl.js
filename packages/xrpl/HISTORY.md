@@ -18,6 +18,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * Adds support for Custom Definitions to `client.submit()` and `client.submitAndWait()`
 * Custom definitions support for `util.encode`, `util.decode`, `util.encodeForSigning`, `Wallet.sign`, and `client.getDefinitions()` / `client.definitions`.
 * Optional custom `definitions` for the multi-party signing helpers: `multisign`, `verifySignature`, `Wallet.verifyTransaction`, `signMultiBatch` (`opts.definitions`), `combineBatchSigners`, `signAsSponsor` (`opts.definitions`), `combineSponsorSigners`, `signLoanSetByCounterparty` (`opts.definitions`) and `combineLoanSetCounterpartySigners`, so transactions of a custom type can be multisigned, batched, sponsored or counter-signed.
+* `convertTxFlagsToNumber(tx, definitions?)` resolves object-style `Flags` (e.g. `{ tfSomeFlag: true }`) of a custom transaction type from the definitions' `TRANSACTION_FLAGS`; `Wallet.sign`, `validate`, `client.autofill` and Batch inner-transaction autofill pass their definitions to it. Built-in transaction types are unchanged.
 
 ## 5.4.0 (2026-12-02)
 

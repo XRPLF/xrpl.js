@@ -716,7 +716,7 @@ class Client extends EventEmitter<EventTypes> {
     const tx = { ...transaction }
 
     setValidAddresses(tx)
-    tx.Flags = convertTxFlagsToNumber(tx)
+    tx.Flags = convertTxFlagsToNumber(tx, this.definitions)
 
     const promises: Array<Promise<void>> = []
     tx.NetworkID ??= txNeedsNetworkID(this) ? this.networkID : undefined

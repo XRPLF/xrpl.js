@@ -319,7 +319,8 @@ export function validate(
   })
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- okay here
-  tx.Flags = convertTxFlagsToNumber(tx as unknown as Transaction)
+  const txForFlags = tx as unknown as Transaction
+  tx.Flags = convertTxFlagsToNumber(txForFlags, customDefinitions)
   switch (tx.TransactionType) {
     case 'AMMBid':
       validateAMMBid(tx)
