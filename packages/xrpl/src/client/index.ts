@@ -117,6 +117,12 @@ export interface ClientOptions extends ConnectionUserOptions {
    */
   maxFeeXRP?: string
   /**
+   * Custom rippled types to use instead of the default. Used for sidechains and amendments.
+   * Sets `Client.definitions`, which `submit`, `submitAndWait`, `autofill` and the other
+   * Client helpers then use. Defaults to the built-in definitions.
+   */
+  definitions?: XrplDefinitionsBase
+  /**
    * Duration to wait for a request to timeout.
    */
   timeout?: number
@@ -273,6 +279,7 @@ class Client extends EventEmitter<EventTypes> {
 
     this.feeCushion = options.feeCushion ?? DEFAULT_FEE_CUSHION
     this.maxFeeXRP = options.maxFeeXRP ?? DEFAULT_MAX_FEE_XRP
+    this.definitions = options.definitions
 
     this.connection = new Connection(server, options)
 

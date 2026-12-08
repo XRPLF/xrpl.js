@@ -1,11 +1,24 @@
 import { assert } from 'chai'
+import { XrplDefinitions } from 'ripple-binary-codec'
 
 import { Client } from '../../src/client'
+import rippled from '../fixtures/rippled'
 
 describe('client constructor', function () {
   it('Client - implicit server port', function () {
     // eslint-disable-next-line no-new -- Testing constructor
     new Client('wss://s1.ripple.com')
+  })
+
+  it('Client definitions option', function () {
+    const definitions = new XrplDefinitions(
+      rippled.definitions.customDefinition,
+    )
+    assert.strictEqual(
+      new Client('wss://s1.ripple.com', { definitions }).definitions,
+      definitions,
+    )
+    assert.isUndefined(new Client('wss://s1.ripple.com').definitions)
   })
 
   it('Client invalid options', function () {
