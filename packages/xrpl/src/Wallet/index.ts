@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the Wallet class and its signing in one module */
 import { HDKey } from '@scure/bip32'
 import { mnemonicToSeedSync, validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
@@ -5,7 +6,12 @@ import { bytesToHex } from '@xrplf/isomorphic/utils'
 import BigNumber from 'bignumber.js'
 import { classicAddressToXAddress, encodeSeed } from 'ripple-address-codec'
 import { encode } from 'ripple-binary-codec'
-import { deriveAddress, deriveKeypair, generateSeed } from 'ripple-keypairs'
+import {
+  deriveAddress,
+  deriveKeypair,
+  generateSeed,
+  getAlgorithmFromPrivateKey,
+} from 'ripple-keypairs'
 
 import ECDSA from '../ECDSA'
 import { ValidationError } from '../errors'
@@ -87,6 +93,8 @@ export class Wallet {
   public readonly privateKey: string
   public readonly classicAddress: string
   public readonly seed?: string
+  // Whether this Wallet signed with SHRINCS counter 0. Held only in memory.
+  private shrincsCounterZeroUsed = false
 
   /**
    * Creates a new Wallet.
@@ -227,7 +235,8 @@ export class Wallet {
    * @param opts.mnemonicEncoding - If set to 'rfc1751', this interprets the mnemonic as a rippled RFC1751 mnemonic like
    *                          `wallet_propose` generates in rippled. Otherwise the function defaults to bip39 decoding.
    * @param opts.algorithm - Only used if opts.mnemonicEncoding is 'rfc1751'. Allows the mnemonic to generate its
-   *                         secp256k1 seed, or its ed25519 seed. By default, it will generate the ed25519 seed.
+   *                         secp256k1 seed, its ed25519 seed or its SHRINCS seed (a family seed, as for secp256k1).
+   *                         By default, it will generate the ed25519 seed.
    * @returns A Wallet derived from a mnemonic.
    * @throws ValidationError if unable to derive private key from mnemonic input.
    */
@@ -283,7 +292,11 @@ export class Wallet {
   ): Wallet {
     const seed = rfc1751MnemonicToKey(mnemonic)
     let encodeAlgorithm: 'ed25519' | 'secp256k1'
-    if (opts.algorithm === ECDSA.secp256k1) {
+    // xrpld encodes a SHRINCS seed as a family seed, like secp256k1
+    if (
+      opts.algorithm === ECDSA.secp256k1 ||
+      opts.algorithm === ECDSA.shrincs
+    ) {
       encodeAlgorithm = 'secp256k1'
     } else {
       encodeAlgorithm = 'ed25519'
@@ -423,6 +436,7 @@ export class Wallet {
     }
 
     const txToSignAndEncode = withNumericFlags(tx)
+    const counter = this.takeShrincsCounter()
 
     if (multisignAddress) {
       txToSignAndEncode.SigningPubKey = ''
@@ -433,6 +447,8 @@ export class Wallet {
           txToSignAndEncode,
           this.privateKey,
           multisignAddress,
+          'transaction',
+          counter,
         ),
       }
       txToSignAndEncode.Signers = [{ Signer: signer }]
@@ -441,6 +457,9 @@ export class Wallet {
       txToSignAndEncode.TxnSignature = computeSignature(
         txToSignAndEncode,
         this.privateKey,
+        undefined,
+        'transaction',
+        counter,
       )
     }
 
@@ -471,6 +490,24 @@ export class Wallet {
    */
   public getXAddress(tag: number | false = false, isTestnet = false): string {
     return classicAddressToXAddress(this.classicAddress, tag, isTestnet)
+  }
+
+  /**
+   * Gives the SHRINCS counter for the next signature: 0 for the first signature
+   * of a SHRINCS key, and none after it, so every later signature is stateless.
+   * Counter 0 is marked used before it is signed with.
+   *
+   * @returns The counter, or undefined for the stateless path or a key that is not SHRINCS.
+   */
+  private takeShrincsCounter(): number | undefined {
+    if (
+      this.shrincsCounterZeroUsed ||
+      getAlgorithmFromPrivateKey(this.privateKey) !== 'shrincs'
+    ) {
+      return undefined
+    }
+    this.shrincsCounterZeroUsed = true
+    return 0
   }
 }
 

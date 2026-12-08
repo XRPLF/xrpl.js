@@ -172,6 +172,7 @@ const SIGNING_ENCODERS: Record<
  * Can be either a classic address or an XAddress.
  * @param role - Which signature role to sign for. Defaults to `transaction`.
  * `counterparty` / `sponsor` use their `fixCleanup3_4_0` signing prefixes.
+ * @param counter - The SHRINCS stateful counter to sign with. Without it, a SHRINCS key signs stateless.
  * @returns A signed transaction in the proper format.
  */
 // eslint-disable-next-line max-params -- role selects the fixCleanup3_4_0 signing prefix
@@ -180,6 +181,7 @@ export function computeSignature(
   privateKey: string,
   signAs?: string,
   role: SignatureRole = 'transaction',
+  counter?: number,
 ): string {
   const encoders = SIGNING_ENCODERS[role]
   if (signAs) {
@@ -187,9 +189,9 @@ export function computeSignature(
       ? xAddressToClassicAddress(signAs).classicAddress
       : signAs
 
-    return sign(encoders.multi(tx, classicAddress), privateKey)
+    return sign(encoders.multi(tx, classicAddress), privateKey, { counter })
   }
-  return sign(encoders.single(tx), privateKey)
+  return sign(encoders.single(tx), privateKey, { counter })
 }
 
 const ENTROPY_LENGTH_BYTES = 16

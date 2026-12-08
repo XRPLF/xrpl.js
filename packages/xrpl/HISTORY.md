@@ -14,6 +14,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * Drop support for Node.js 20, which reached end-of-life on April 30, 2026. `xrpl` now requires Node.js 22.12.0 or later.
 * `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. If you sign with a regular key, create the wallet with `masterAddress` set to the account's address, for example `Wallet.fromSeed(regularKeySeed, { masterAddress })`. Before, `Wallet.sign` signed for any `Account`, so signing with the wrong wallet only failed when rippled rejected the transaction.
 
+### Added
+* `ECDSA.shrincs` for SHRINCS keys. A `Wallet` with a SHRINCS key signs its first transaction with stateful counter 0 and marks that counter used in memory; every later `sign` call on that `Wallet` is stateless. A second `Wallet` made from the same seed starts at counter 0 again, so make one `Wallet` per seed. These keys work only on a network where the QuantumShrincs amendment of XRPLF/rippled `xrplf/shrincs` is enabled.
+
 ## 5.4.0 (2026-12-02)
 
 ### Changed
