@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Wallet class grew past the limit with custom definitions support */
 import { HDKey } from '@scure/bip32'
 import { mnemonicToSeedSync, validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
@@ -462,11 +461,15 @@ export class Wallet {
    * Verifies a signed transaction offline.
    *
    * @param signedTransaction - A signed transaction (hex string of signTransaction result) to be verified offline.
+   * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
    * @returns Returns true if a signedTransaction is valid.
    * @throws {Error} Transaction is missing a signature, TxnSignature
    */
-  public verifyTransaction(signedTransaction: Transaction | string): boolean {
-    return verifySignature(signedTransaction, this.publicKey)
+  public verifyTransaction(
+    signedTransaction: Transaction | string,
+    definitions?: XrplDefinitionsBase,
+  ): boolean {
+    return verifySignature(signedTransaction, this.publicKey, definitions)
   }
 
   /**

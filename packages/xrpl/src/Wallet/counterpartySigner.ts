@@ -1,5 +1,5 @@
 import stringify from 'fast-json-stable-stringify'
-import { encode } from 'ripple-binary-codec'
+import { encode, XrplDefinitionsBase } from 'ripple-binary-codec'
 
 import { ValidationError } from '../errors'
 import { LoanSet, Signer, Transaction, validate } from '../models'
@@ -27,6 +27,7 @@ import type { Wallet } from '.'
  * @param opts - (Optional) Options for signing the transaction.
  * @param opts.multisign - Specify true/false to use multisign or actual address (classic/x-address) to make multisign tx request.
  *                       The actual address is only needed in the case of regular key usage.
+ * @param opts.definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns An object containing:
  *   - `tx`: The signed LoanSet transaction object
  *   - `tx_blob`: The serialized transaction blob (hex string) ready to submit to the ledger
@@ -42,13 +43,16 @@ import type { Wallet } from '.'
 export function signLoanSetByCounterparty(
   wallet: Wallet,
   transaction: LoanSet | string,
-  opts: { multisign?: boolean | string } = {},
+  opts: {
+    multisign?: boolean | string
+    definitions?: XrplDefinitionsBase
+  } = {},
 ): {
   tx: LoanSet
   tx_blob: string
   hash: string
 } {
-  const tx = getDecodedTransaction(transaction)
+  const tx = getDecodedTransaction(transaction, opts.definitions)
 
   if (tx.TransactionType !== 'LoanSet') {
     throw new ValidationError('Transaction must be a LoanSet transaction.')
@@ -64,7 +68,7 @@ export function signLoanSetByCounterparty(
     )
   }
 
-  validate(tx)
+  validate(tx, opts.definitions)
 
   let multisignAddress: boolean | string = false
   if (typeof opts.multisign === 'string') {
@@ -84,7 +88,7 @@ export function signLoanSetByCounterparty(
               tx,
               wallet.privateKey,
               multisignAddress,
-              undefined,
+              opts.definitions,
               'counterparty',
             ),
           },
@@ -98,17 +102,17 @@ export function signLoanSetByCounterparty(
         tx,
         wallet.privateKey,
         undefined,
-        undefined,
+        opts.definitions,
         'counterparty',
       ),
     }
   }
 
-  const serialized = encode(tx)
+  const serialized = encode(tx, opts.definitions)
   return {
     tx,
     tx_blob: serialized,
-    hash: hashSignedTx(serialized),
+    hash: hashSignedTx(serialized, opts.definitions),
   }
 }
 
@@ -116,6 +120,7 @@ export function signLoanSetByCounterparty(
  * Combines multiple LoanSet transactions signed by the counterparty into a single transaction.
  *
  * @param transactions - An array of signed LoanSet transactions (in object or blob form) to combine.
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns An object containing:
  *   - `tx`: The combined LoanSet transaction object
  *   - `tx_blob`: The serialized transaction blob (hex string) ready to submit to the ledger
@@ -125,8 +130,10 @@ export function signLoanSetByCounterparty(
  *   - Any of the transactions do not have Signers
  *   - Any of the transactions do not have a first party signature
  */
+// eslint-disable-next-line max-lines-per-function -- for extensive validations
 export function combineLoanSetCounterpartySigners(
   transactions: Array<LoanSet | string>,
+  definitions?: XrplDefinitionsBase,
 ): {
   tx: LoanSet
   tx_blob: string
@@ -137,7 +144,7 @@ export function combineLoanSetCounterpartySigners(
 
   const decodedTransactions: Transaction[] = transactions.map(
     (txOrBlob: string | Transaction) => {
-      return getDecodedTransaction(txOrBlob)
+      return getDecodedTransaction(txOrBlob, definitions)
     },
   )
 
@@ -146,7 +153,7 @@ export function combineLoanSetCounterpartySigners(
      * This will throw a more clear error for JS users if any of the supplied transactions has incorrect formatting
      */
 
-    validate(tx)
+    validate(tx, definitions)
 
     if (tx.TransactionType !== 'LoanSet') {
       throw new ValidationError('Transaction must be a LoanSet transaction.')
@@ -176,7 +183,7 @@ export function combineLoanSetCounterpartySigners(
 
   return {
     tx,
-    tx_blob: encode(tx),
+    tx_blob: encode(tx, definitions),
   }
 }
 

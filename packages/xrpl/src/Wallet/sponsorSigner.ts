@@ -1,5 +1,5 @@
 import stringify from 'fast-json-stable-stringify'
-import { encode } from 'ripple-binary-codec'
+import { encode, XrplDefinitionsBase } from 'ripple-binary-codec'
 
 import { ValidationError } from '../errors'
 import { Signer, Transaction, validate } from '../models'
@@ -29,6 +29,7 @@ import type { Wallet } from '.'
  * @param opts - (Optional) Options for signing the transaction.
  * @param opts.multisign - Specify true/false to use multisign or actual address (classic/x-address) to make multisign tx request.
  *                       The actual address is only needed in the case of regular key usage.
+ * @param opts.definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns An object containing:
  *   - `tx`: The signed transaction object with SponsorSignature
  *   - `tx_blob`: The serialized transaction blob (hex string) ready to submit to the ledger
@@ -43,13 +44,16 @@ import type { Wallet } from '.'
 export function signAsSponsor(
   wallet: Wallet,
   transaction: Transaction | string,
-  opts: { multisign?: boolean | string } = {},
+  opts: {
+    multisign?: boolean | string
+    definitions?: XrplDefinitionsBase
+  } = {},
 ): {
   tx: Transaction
   tx_blob: string
   hash: string
 } {
-  const tx = getDecodedTransaction(transaction)
+  const tx = getDecodedTransaction(transaction, opts.definitions)
 
   if (tx.SponsorSignature) {
     throw new ValidationError('Transaction is already signed by the sponsor.')
@@ -114,7 +118,7 @@ export function signAsSponsor(
               tx,
               wallet.privateKey,
               multisignAddress,
-              undefined,
+              opts.definitions,
               'sponsor',
             ),
           },
@@ -128,7 +132,7 @@ export function signAsSponsor(
         tx,
         wallet.privateKey,
         undefined,
-        undefined,
+        opts.definitions,
         'sponsor',
       ),
     }
@@ -136,13 +140,13 @@ export function signAsSponsor(
 
   // Validate the final signed transaction (after SponsorSignature is attached)
 
-  validate(tx)
+  validate(tx, opts.definitions)
 
-  const serialized = encode(tx)
+  const serialized = encode(tx, opts.definitions)
   return {
     tx,
     tx_blob: serialized,
-    hash: hashSignedTx(serialized),
+    hash: hashSignedTx(serialized, opts.definitions),
   }
 }
 
@@ -150,6 +154,7 @@ export function signAsSponsor(
  * Combines multiple transactions signed by the sponsor into a single transaction.
  *
  * @param transactions - An array of signed transactions (in object or blob form) to combine.
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns An object containing:
  *   - `tx`: The combined transaction object
  *   - `tx_blob`: The serialized transaction blob (hex string) ready to submit to the ledger
@@ -160,6 +165,7 @@ export function signAsSponsor(
  */
 export function combineSponsorSigners(
   transactions: Array<Transaction | string>,
+  definitions?: XrplDefinitionsBase,
 ): {
   tx: Transaction
   tx_blob: string
@@ -170,7 +176,7 @@ export function combineSponsorSigners(
 
   const decodedTransactions: Transaction[] = transactions.map(
     (txOrBlob: string | Transaction) => {
-      return getDecodedTransaction(txOrBlob)
+      return getDecodedTransaction(txOrBlob, definitions)
     },
   )
 
@@ -179,7 +185,7 @@ export function combineSponsorSigners(
      * This will throw a more clear error for JS users if any of the supplied transactions has incorrect formatting
      */
 
-    validate(tx)
+    validate(tx, definitions)
 
     if (
       tx.SponsorSignature?.Signers == null ||
@@ -204,7 +210,7 @@ export function combineSponsorSigners(
 
   return {
     tx,
-    tx_blob: encode(tx),
+    tx_blob: encode(tx, definitions),
   }
 }
 
