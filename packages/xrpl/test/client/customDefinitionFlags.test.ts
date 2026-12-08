@@ -14,6 +14,8 @@ const definitions = new XrplDefinitions({
   ...rippled.definitions.customDefinition,
   TRANSACTION_FLAGS: {
     TokenSwapPropose: { tfExampleFlag: 65536 },
+    // Deliberately wrong: xrpl.js must keep using its own value for Payment.
+    Payment: { tfPartialPayment: 1 },
     universal: { tfFullyCanonicalSig: 2147483648, tfInnerBatchTxn: 1073741824 },
   },
 })
@@ -111,6 +113,15 @@ describe('object-style Flags for custom transaction types', function () {
       ValidationError,
       expected,
     )
+  })
+
+  it('accepts definitions that have no transactionFlags property', function () {
+    const oldDefinitions = new XrplDefinitions(
+      rippled.definitions.customDefinition,
+    )
+    // @ts-expect-error -- mimic definitions built by an older ripple-binary-codec
+    delete oldDefinitions.transactionFlags
+    assert.equal(convertTxFlagsToNumber(customTx({}), oldDefinitions), 0)
   })
 
   it('lists the merged flags in the error when definitions contribute names', function () {

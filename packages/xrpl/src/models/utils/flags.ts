@@ -203,10 +203,12 @@ export function convertTxFlagsToNumber(
     }, 0)
   }
 
+  // Definitions built by a ripple-binary-codec older than `transactionFlags` do not have it.
+  const definedFlags = definitions?.transactionFlags ?? {}
   const validFlags: Record<string, number | undefined> = {
     ...GlobalFlags,
-    ...definitions?.transactionFlags.universal,
-    ...definitions?.transactionFlags[tx.TransactionType],
+    ...definedFlags.universal,
+    ...definedFlags[tx.TransactionType],
   }
   // `>>> 0`: custom flags can use bit 31, which `|` would turn negative.
   return (
