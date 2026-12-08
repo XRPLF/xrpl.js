@@ -1,5 +1,5 @@
 export type HexString = string
-export type Algorithm = 'ecdsa-secp256k1' | 'ed25519'
+export type Algorithm = 'ecdsa-secp256k1' | 'ed25519' | 'shrincs'
 export type KeyType = 'private' | 'public'
 
 export interface KeyPair {
@@ -25,6 +25,8 @@ export interface SigningScheme {
     // or HexString everywhere
     message: Uint8Array,
     privateKey: HexString,
+    // The stateful counter of a SHRINCS key; the other schemes take none
+    counter?: number,
   ) => HexString
 
   verify: (

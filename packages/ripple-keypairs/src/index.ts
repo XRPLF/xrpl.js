@@ -19,8 +19,10 @@ import {
 
 import secp256k1 from './signing-schemes/secp256k1'
 import ed25519 from './signing-schemes/ed25519'
+import shrincs from './signing-schemes/shrincs'
 
 const SEED_ENTROPY_LENGTH_BYTES = 16
+const VALID_ALGORITHMS: Algorithm[] = ['ecdsa-secp256k1', 'ed25519', 'shrincs']
 
 /**
  * Checks whether a value is a Uint8Array, including subclasses such as Buffer
@@ -42,7 +44,7 @@ function isUint8Array(value: unknown): value is Uint8Array {
 }
 
 function getSigningScheme(algorithm: Algorithm): SigningScheme {
-  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519 }
+  const schemes = { 'ecdsa-secp256k1': secp256k1, ed25519, shrincs }
   return schemes[algorithm]
 }
 
@@ -52,7 +54,6 @@ function generateSeed(
     algorithm?: Algorithm
   } = {},
 ): string {
-  const VALID_ALGORITHMS: Algorithm[] = ['ecdsa-secp256k1', 'ed25519']
   assert.ok(
     !options.algorithm || VALID_ALGORITHMS.includes(options.algorithm),
     `Unsupported algorithm: ${options.algorithm}. Use one of: ${VALID_ALGORITHMS.join(', ')}`,
@@ -72,7 +73,11 @@ function generateSeed(
     `entropy must be exactly ${SEED_ENTROPY_LENGTH_BYTES} bytes`,
   )
   const entropy = supplied ?? randomBytes(SEED_ENTROPY_LENGTH_BYTES)
-  const type = options.algorithm === 'ecdsa-secp256k1' ? 'secp256k1' : 'ed25519'
+  // xrpld encodes a SHRINCS seed as a family seed, like secp256k1
+  const type =
+    options.algorithm === 'ecdsa-secp256k1' || options.algorithm === 'shrincs'
+      ? 'secp256k1'
+      : 'ed25519'
   return encodeSeed(entropy, type)
 }
 
@@ -86,10 +91,17 @@ function deriveKeypair(
 ): KeyPair {
   const decoded = decodeSeed(seed)
   const proposedAlgorithm = options?.algorithm ?? decoded.type
-  const algorithm =
-    proposedAlgorithm === 'ed25519' ? 'ed25519' : 'ecdsa-secp256k1'
+  const algorithm: Algorithm =
+    proposedAlgorithm === 'ed25519' || proposedAlgorithm === 'shrincs'
+      ? proposedAlgorithm
+      : 'ecdsa-secp256k1'
   const scheme = getSigningScheme(algorithm)
   const keypair = scheme.deriveKeypair(decoded.bytes, options)
+  // A stateful check signature would use up a counter, and a stateless one
+  // takes about 0.6 s, so the SHRINCS keys skip this check
+  if (algorithm === 'shrincs') {
+    return keypair
+  }
   const messageToVerify = Sha512.half('This test message should verify.')
   const signature = scheme.sign(messageToVerify, keypair.privateKey)
   /* istanbul ignore if */
@@ -99,9 +111,33 @@ function deriveKeypair(
   return keypair
 }
 
-function sign(messageHex: HexString, privateKey: HexString): HexString {
+/**
+ * Signs a message.
+ *
+ * @param messageHex - The message, as hex.
+ * @param privateKey - The private key, as hex.
+ * @param options - Options for a SHRINCS key.
+ * @param options.counter - The SHRINCS stateful counter to sign with. Without it,
+ *                          a SHRINCS key signs on the stateless path. Never pass a
+ *                          counter that the key has signed with before.
+ * @returns The signature, as hex.
+ * @throws When a counter is given for a key that is not SHRINCS.
+ */
+function sign(
+  messageHex: HexString,
+  privateKey: HexString,
+  options: { counter?: number } = {},
+): HexString {
   const algorithm = getAlgorithmFromPrivateKey(privateKey)
-  return getSigningScheme(algorithm).sign(hexToBytes(messageHex), privateKey)
+  assert.ok(
+    options.counter === undefined || algorithm === 'shrincs',
+    'only a SHRINCS key signs with a counter',
+  )
+  return getSigningScheme(algorithm).sign(
+    hexToBytes(messageHex),
+    privateKey,
+    options.counter,
+  )
 }
 
 function verify(
@@ -143,5 +179,6 @@ export {
   deriveAddress,
   deriveNodeAddress,
   decodeSeed,
+  getAlgorithmFromPrivateKey,
   type Algorithm,
 }

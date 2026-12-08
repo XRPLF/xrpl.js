@@ -5,6 +5,9 @@
 ### BREAKING CHANGES
 - Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
 
+### Added
+- SHRINCS keys and signatures (shrincs-bip f6ec72b, SHA-256) through `algorithm: 'shrincs'`, from a WebAssembly build of shrincs-rs 4bef57d3b9. The key is an unbalanced tree of depth 31 from the first 48 bytes of SHA-512("XRPL SHRINCS account" || seed entropy), behind a 0xF7 header: a 49-byte public key and an 83-byte private key. A message is signed as its SHA-512Half, as xrpld signs it. A SHRINCS seed encodes as a family seed, so `deriveKeypair` needs `algorithm: 'shrincs'`. `sign` takes the stateless path (5,777 bytes) unless `options.counter` names a stateful leaf (548 to 4,619 bytes); never pass a counter twice for one key. These keys work only on a network where the QuantumShrincs amendment of XRPLF/rippled `xrplf/shrincs` is enabled.
+
 ## 3.1.0 (2026-09-11)
 
 ### BREAKING CHANGES
