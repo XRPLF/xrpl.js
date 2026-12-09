@@ -4,9 +4,11 @@ import { assert } from 'chai'
 import { dropsToXrp, xrpToDrops } from '../../src/utils'
 
 function assertXrp(drops: BigNumber.Value, expected: string): void {
-  const xrp = dropsToXrp(drops)
-  assert.instanceOf(xrp, BigNumber)
-  assert.strictEqual(xrp.toString(), expected, `${JSON.stringify(drops)} drops`)
+  assert.strictEqual(
+    dropsToXrp(drops),
+    expected,
+    `${JSON.stringify(drops)} drops`,
+  )
 }
 
 describe('dropsToXrp', function () {
