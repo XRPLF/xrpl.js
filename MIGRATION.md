@@ -201,7 +201,7 @@ import BigNumber from 'bignumber.js' // or another decimal library
 
 const balance = await client.getXrpBalance(address) // e.g. '922.913243'
 const total = new BigNumber(balance).plus(dropsToXrp(fee))
-// Don't use + < > or === on the strings: '1' + '2' is '12'
+// Don't use +, < or > on the strings: '1' + '2' is '12'
 ```
 
 ### 5. `xrpl-secret-numbers` has been moved into the mono-repo as `@xrplf/secret-numbers`
