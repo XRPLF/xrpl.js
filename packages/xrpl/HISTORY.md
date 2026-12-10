@@ -21,6 +21,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 ### Changed
 * `getConfidentialBalance`, `prepareConfidentialSend`, `prepareConfidentialConvertBack` and `prepareConfidentialClawback` throw an `XrplError` before decrypting when the private key is not the one registered on the ledger (`HolderEncryptionKey`, or `IssuerEncryptionKey` for a clawback that decrypts the balance). Before, a wrong key failed only after the full decrypt search.
 
+### Added
+* Add 19 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
+
 ## 5.4.0 (2026-12-02)
 
 ### Changed
