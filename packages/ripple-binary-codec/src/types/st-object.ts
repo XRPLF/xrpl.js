@@ -14,6 +14,7 @@ import { UInt64 } from './uint-64'
 
 const OBJECT_END_MARKER_BYTE = Uint8Array.from([0xe1])
 const OBJECT_END_MARKER = 'ObjectEndMarker'
+const ARRAY_END_MARKER = 'ArrayEndMarker'
 const ST_OBJECT = 'STObject'
 const DESTINATION = 'Destination'
 const ACCOUNT = 'Account'
@@ -55,6 +56,23 @@ function checkForDuplicateTags(obj1: JsonObject, obj2: JsonObject): void {
 }
 
 /**
+ * Validate a field read from a serialized object, as rippled does
+ *
+ * @param field Field that was just read
+ * @param seen Names of the fields already read from the same object
+ * @throws On an array end marker, or a field already in the object
+ */
+function checkObjectField(field: FieldInstance, seen: Set<string>): void {
+  if (field.name === ARRAY_END_MARKER) {
+    throw new Error('Encountered an array end marker inside an object.')
+  }
+  if (seen.has(field.name)) {
+    throw new Error(`Duplicate field detected: ${field.name}`)
+  }
+  seen.add(field.name)
+}
+
+/**
  * Class for Serializing/Deserializing objects
  */
 class STObject extends SerializedType {
@@ -65,14 +83,36 @@ class STObject extends SerializedType {
    * @returns A STObject object
    */
   static fromParser(parser: BinaryParser): STObject {
+    return STObject.readObject(parser, false)
+  }
+
+  /**
+   * Construct a STObject from a BinaryParser holding a top-level object, such
+   * as a transaction, which has no end marker and must use every byte
+   *
+   * @param parser BinaryParser to read STObject from
+   * @returns A STObject object
+   */
+  static fromTopLevelParser(parser: BinaryParser): STObject {
+    return STObject.readObject(parser, true)
+  }
+
+  private static readObject(parser: BinaryParser, topLevel: boolean): STObject {
     const list: BytesList = new BytesList()
     const bytes: BinarySerializer = new BinarySerializer(list)
+    const seen = new Set<string>()
 
     while (!parser.end()) {
       const field = parser.readField()
       if (field.name === OBJECT_END_MARKER) {
+        if (topLevel) {
+          throw new Error(
+            'Encountered an object end marker at the top level of an object.',
+          )
+        }
         break
       }
+      checkObjectField(field, seen)
 
       const associatedValue = parser.readFieldValue(field)
 
@@ -187,12 +227,14 @@ class STObject extends SerializedType {
   toJSON(definitions?: XrplDefinitionsBase): JsonObject {
     const objectParser = new BinaryParser(this.toString(), definitions)
     const accumulator = {}
+    const seen = new Set<string>()
 
     while (!objectParser.end()) {
       const field = objectParser.readField()
       if (field.name === OBJECT_END_MARKER) {
         break
       }
+      checkObjectField(field, seen)
 
       accumulator[field.name] = objectParser
         .readFieldValue(field)
