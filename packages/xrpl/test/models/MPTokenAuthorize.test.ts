@@ -99,7 +99,7 @@ describe('MPTokenAuthorize', function () {
     validMPTokenAuthorize.MPTokenIssuanceID = 'not hex'
     assertInvalid(
       validMPTokenAuthorize,
-      'MPTokenAuthorize: invalid field MPTokenIssuanceID',
+      'MPTokenAuthorize: invalid field MPTokenIssuanceID, expected a valid hex string',
     )
   })
 })

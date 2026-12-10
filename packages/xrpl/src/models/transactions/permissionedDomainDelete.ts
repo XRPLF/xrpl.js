@@ -1,8 +1,8 @@
 import {
   BaseTransaction,
+  isHexString,
   validateBaseTransaction,
   validateRequiredField,
-  isHexString,
 } from './common'
 
 export interface PermissionedDomainDelete extends BaseTransaction {

@@ -45,7 +45,7 @@ describe('MPTokenIssuanceDestroy', function () {
     validMPTokenIssuanceDestroy.MPTokenIssuanceID = 'not hex'
     assertInvalid(
       validMPTokenIssuanceDestroy,
-      'MPTokenIssuanceDestroy: invalid field MPTokenIssuanceID',
+      'MPTokenIssuanceDestroy: invalid field MPTokenIssuanceID, expected a valid hex string',
     )
   })
 })

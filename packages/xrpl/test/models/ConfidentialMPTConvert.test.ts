@@ -259,7 +259,7 @@ describe('ConfidentialMPTConvert', function () {
         BlindingFactor: BLINDING,
         ZKProof: PROOF,
       },
-      'ConfidentialMPTConvert: invalid field MPTokenIssuanceID',
+      'ConfidentialMPTConvert: invalid field MPTokenIssuanceID, expected a valid hex string',
     )
   })
 })

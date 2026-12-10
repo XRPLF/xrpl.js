@@ -2,10 +2,10 @@ import {
   Account,
   BaseTransaction,
   isAccount,
+  isHexString,
   validateBaseTransaction,
   validateOptionalField,
   validateRequiredField,
-  isHexString,
 } from './common'
 
 /**

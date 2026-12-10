@@ -79,7 +79,10 @@ describe('unit test LoanSet', () => {
 
   test('incorrect PrincipalRequested', () => {
     tx.PrincipalRequested = 'abc'
-    assertInvalid(tx, 'LoanSet: invalid field PrincipalRequested')
+    assertInvalid(
+      tx,
+      'LoanSet: invalid field PrincipalRequested, expected a valid XRPLNumber',
+    )
 
     delete tx.PrincipalRequested
     assertInvalid(tx, 'LoanSet: missing field PrincipalRequested')
@@ -95,17 +98,31 @@ describe('unit test LoanSet', () => {
 
   test('incorrect Counterparty', () => {
     tx.Counterparty = 'INCORRECT_VALUE'
-    assertInvalid(tx, 'LoanSet: invalid field Counterparty')
+    assertInvalid(
+      tx,
+      'LoanSet: invalid field Counterparty, expected a valid account address',
+    )
   })
 
   test('incorrect CounterpartySignature', () => {
     tx.CounterpartySignature = 'INCORRECT_VALUE'
-    assertInvalid(tx, 'LoanSet: invalid field CounterpartySignature')
+    assertInvalid(
+      tx,
+      'LoanSet: invalid field CounterpartySignature, expected a valid Record',
+    )
+  })
+
+  test('empty Data', () => {
+    tx.Data = ''
+    assertValid(tx)
   })
 
   test('incorrect Data', () => {
     tx.Data = 'INCORRECT_VALUE'
-    assertInvalid(tx, 'LoanSet: invalid field Data')
+    assertInvalid(
+      tx,
+      'LoanSet: invalid field Data, expected a valid hex string',
+    )
   })
 
   test('negative LoanServiceFee, LatePaymentFee or ClosePaymentFee', () => {

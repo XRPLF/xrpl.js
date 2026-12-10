@@ -35,12 +35,16 @@ describe('PermissionedDomainDelete', function () {
 
   it(`throws w/ invalid DomainID`, function () {
     tx.DomainID = 1234
-    const errorMessage = 'PermissionedDomainDelete: invalid field DomainID'
+    const errorMessage =
+      'PermissionedDomainDelete: invalid field DomainID, expected a valid hex string'
     assertInvalid(tx, errorMessage)
   })
 
   it(`throws w/ non-hex DomainID`, function () {
     tx.DomainID = 'not hex'
-    assertInvalid(tx, 'PermissionedDomainDelete: invalid field DomainID')
+    assertInvalid(
+      tx,
+      'PermissionedDomainDelete: invalid field DomainID, expected a valid hex string',
+    )
   })
 })

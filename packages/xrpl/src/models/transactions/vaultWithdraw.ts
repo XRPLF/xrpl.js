@@ -4,6 +4,7 @@ import {
   BaseTransaction,
   validateBaseTransaction,
   validateRequiredField,
+  isHexString,
   isAmount,
   Account,
   validateOptionalField,
@@ -11,7 +12,6 @@ import {
   isNumber,
   validateCredentialsList,
   MAX_AUTHORIZED_CREDENTIALS,
-  isHexString,
 } from './common'
 
 /**

@@ -29,7 +29,10 @@ describe('CheckCancel', function () {
       CheckID: 4964734566545678,
     } as any
 
-    assertInvalid(invalidCheckID, 'CheckCancel: invalid field CheckID')
+    assertInvalid(
+      invalidCheckID,
+      'CheckCancel: invalid field CheckID, expected a valid hex string',
+    )
   })
 
   it(`throws w/ non-hex CheckID`, function () {
@@ -40,6 +43,9 @@ describe('CheckCancel', function () {
         '49647F0D748DC3FE26BDACBC57F251AADEFFF391403EC9BF87C97F67E9977FB0',
     } as any
     validCheckCancel.CheckID = 'not hex'
-    assertInvalid(validCheckCancel, 'CheckCancel: invalid field CheckID')
+    assertInvalid(
+      validCheckCancel,
+      'CheckCancel: invalid field CheckID, expected a valid hex string',
+    )
   })
 })

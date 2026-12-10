@@ -1,9 +1,8 @@
-import { ValidationError } from '../../errors'
-
 import {
   Account,
   BaseTransaction,
   isAccount,
+  isNumberOrNumericString,
   validateBaseTransaction,
   validateCredentialsList,
   validateOptionalField,
@@ -60,18 +59,7 @@ export function validateEscrowFinish(tx: Record<string, unknown>): void {
     MAX_AUTHORIZED_CREDENTIALS,
   )
 
-  if (tx.OfferSequence == null) {
-    throw new ValidationError('EscrowFinish: missing field OfferSequence')
-  }
-
-  if (
-    (typeof tx.OfferSequence !== 'number' &&
-      typeof tx.OfferSequence !== 'string') ||
-    Number.isNaN(Number(tx.OfferSequence))
-  ) {
-    throw new ValidationError('EscrowFinish: OfferSequence must be a number')
-  }
-
+  validateRequiredField(tx, 'OfferSequence', isNumberOrNumericString)
   validateOptionalField(tx, 'Condition', isHexString)
   validateOptionalField(tx, 'Fulfillment', isHexString)
 }

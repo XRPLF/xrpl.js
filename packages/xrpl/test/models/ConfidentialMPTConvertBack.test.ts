@@ -186,7 +186,7 @@ describe('ConfidentialMPTConvertBack', function () {
         ZKProof: PROOF,
         BalanceCommitment: EC_POINT,
       },
-      'ConfidentialMPTConvertBack: invalid field MPTokenIssuanceID',
+      'ConfidentialMPTConvertBack: invalid field MPTokenIssuanceID, expected a valid hex string',
     )
   })
 })

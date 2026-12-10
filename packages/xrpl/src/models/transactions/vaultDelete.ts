@@ -5,10 +5,10 @@ import {
   BaseTransaction,
   validateBaseTransaction,
   validateRequiredField,
+  isHexString,
   validateOptionalField,
   isString,
   VAULT_DATA_MAX_BYTE_LENGTH,
-  isHexString,
 } from './common'
 
 /**

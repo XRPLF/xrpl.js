@@ -131,7 +131,10 @@ describe('NFTokenCreateOffer', function () {
       Sequence: 2470665,
     } as any
 
-    assertInvalid(invalid, 'NFTokenCreateOffer: invalid field Amount')
+    assertInvalid(
+      invalid,
+      'NFTokenCreateOffer: invalid field Amount, expected a valid Amount',
+    )
   })
 
   it(`throws w/ missing Amount`, function () {
@@ -218,7 +221,7 @@ describe('NFTokenCreateOffer', function () {
     validNFTokenCreateOffer.NFTokenID = 'not hex'
     assertInvalid(
       validNFTokenCreateOffer,
-      'NFTokenCreateOffer: invalid field NFTokenID',
+      'NFTokenCreateOffer: invalid field NFTokenID, expected a valid hex string',
     )
   })
 })

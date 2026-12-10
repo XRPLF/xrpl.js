@@ -4,11 +4,11 @@ import {
   BaseTransaction,
   validateBaseTransaction,
   validateRequiredField,
+  isHexString,
   Account,
   isAccount,
   validateOptionalField,
   isClawbackAmount,
-  isHexString,
 } from './common'
 
 /**

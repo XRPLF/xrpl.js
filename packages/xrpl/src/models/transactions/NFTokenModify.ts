@@ -1,5 +1,4 @@
 import { ValidationError } from '../../errors'
-import { isHex } from '../utils'
 
 import {
   BaseTransaction,
@@ -9,7 +8,7 @@ import {
   Account,
   validateRequiredField,
   isHexString,
-  isString,
+  isHexStringOrEmpty,
 } from './common'
 
 /**
@@ -55,14 +54,11 @@ export function validateNFTokenModify(tx: Record<string, unknown>): void {
 
   validateRequiredField(tx, 'NFTokenID', isHexString)
   validateOptionalField(tx, 'Owner', isAccount)
-  validateOptionalField(tx, 'URI', isString)
+  validateOptionalField(tx, 'URI', isHexStringOrEmpty)
 
   if (tx.URI !== undefined && typeof tx.URI === 'string') {
     if (tx.URI === '') {
       throw new ValidationError('NFTokenModify: URI must not be empty string')
-    }
-    if (!isHex(tx.URI)) {
-      throw new ValidationError('NFTokenModify: URI must be in hex format')
     }
   }
 }

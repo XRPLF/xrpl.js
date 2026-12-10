@@ -12,9 +12,10 @@ import {
   validateOptionalField,
   validateRequiredField,
   Account,
+  isNumber,
+  isHexString,
   areAddressesEqual,
   isString,
-  isHexString,
 } from './common'
 import type { TransactionMetadataBase } from './metadata'
 
@@ -147,11 +148,11 @@ export function validateNFTokenCreateOffer(tx: Record<string, unknown>): void {
     )
   }
 
-  validateOptionalField(tx, 'Destination', isAccount)
-  validateOptionalField(tx, 'Owner', isAccount)
-
   validateRequiredField(tx, 'NFTokenID', isHexString)
   validateRequiredField(tx, 'Amount', isAmount)
+  validateOptionalField(tx, 'Owner', isAccount)
+  validateOptionalField(tx, 'Expiration', isNumber)
+  validateOptionalField(tx, 'Destination', isAccount)
 
   // checked in BaseTransaction
   const flags: number | NFTokenCreateOfferFlagsInterface = tx.Flags ?? 0

@@ -19,7 +19,6 @@ import {
   XRPLNumber,
   isXRPLNumber,
   isHexString,
-  isString,
 } from './common'
 
 const MAX_SCALE = 18
@@ -159,9 +158,9 @@ export function validateVaultCreate(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
   validateRequiredField(tx, 'Asset', isCurrency)
-  validateOptionalField(tx, 'Data', isString)
+  validateOptionalField(tx, 'Data', isHexString)
   validateOptionalField(tx, 'AssetsMaximum', isXRPLNumber)
-  validateOptionalField(tx, 'MPTokenMetadata', isString)
+  validateOptionalField(tx, 'MPTokenMetadata', isHexString)
   validateOptionalField(tx, 'WithdrawalPolicy', isNumber)
   validateOptionalField(tx, 'DomainID', isHexString)
   validateOptionalField(tx, 'Scale', isNumber)
