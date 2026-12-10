@@ -4,6 +4,7 @@
 
 ### BREAKING CHANGES
 * Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+* `decode()` now throws on a blob that rippled rejects: an object end marker at the top level or bytes after it, a field that appears twice in the same object, an array end marker inside an object, or an array element that is not an object.
 
 ## 2.11.1 (2026-12-02)
 
