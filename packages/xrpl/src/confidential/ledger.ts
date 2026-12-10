@@ -1,4 +1,5 @@
-import { bytesToHex } from '@xrplf/isomorphic/utils'
+import { secp256k1 } from '@noble/curves/secp256k1.js'
+import { bytesToHex, hexToBytes } from '@xrplf/isomorphic/utils'
 import { decodeAccountID } from 'ripple-address-codec'
 
 import { type Client } from '../client'
@@ -166,10 +167,11 @@ export async function fetchMPTokenIssuance(
 }
 
 /**
- * The tightest correct upper bound for brute-force decrypting a confidential
- * balance: no holder can hold more than the issuance's confidential outstanding
- * amount (the sum of every confidential balance). Decryption cost is O(bound),
- * so this keeps the search as small as correctness allows — never a fixed cap.
+ * The tightest upper bound on a confidential balance, passed to
+ * `decryptAmountBounded`: no holder can hold more than the issuance's
+ * confidential outstanding amount (the sum of every confidential balance). The
+ * bound picks the decrypt lookup table, and a tight one keeps a small issuance
+ * on the table that builds in a fraction of a second.
  *
  * `ConfidentialOutstandingAmount` is a default-valued field: rippled omits it
  * once it reaches 0 (e.g. after the last balance is converted back or clawed
@@ -179,7 +181,7 @@ export async function fetchMPTokenIssuance(
  * `outstandingDelta` raises the bound by confidential value a caller knows will be
  * added but the ledger does not yet reflect. {@link prepareConfidentialBatch} passes
  * the sum of in-batch Convert amounts, so a Send/ConvertBack/Clawback touching a
- * balance topped up earlier in the same Batch still searches a wide-enough range —
+ * balance topped up earlier in the same Batch still gets a high-enough bound —
  * the fetched outstanding is pre-batch and would otherwise be too low.
  *
  * @param issuance - The MPTokenIssuance ledger entry.
@@ -194,7 +196,50 @@ export function decryptBound(
 }
 
 /**
+ * Check, before decrypting, that a private key is the private half of the
+ * ElGamal key registered on the ledger. The public key is derived from the
+ * private key instead of trusting one supplied alongside it.
+ *
+ * A wrong key cannot decrypt, and the decrypt only finds that out after
+ * searching its whole range, which for a large issuance can take hours. This
+ * fails at once, and says why.
+ *
+ * @param privateKey - The 32-byte hex ElGamal private key about to decrypt.
+ * @param registeredKey - The 33-byte hex key on the ledger entry. The check is
+ *   skipped when the entry carries none (e.g. a key an earlier inner of the same
+ *   Batch registers).
+ * @param field - The ledger field `registeredKey` was read from, for the error.
+ * @throws {XrplError} If the private key is invalid or does not match.
+ */
+export function assertRegisteredKey(
+  privateKey: string,
+  registeredKey: string | undefined,
+  field: 'HolderEncryptionKey' | 'IssuerEncryptionKey',
+): void {
+  if (registeredKey == null) {
+    return
+  }
+  let derivedKey: string
+  try {
+    derivedKey = bytesToHex(secp256k1.getPublicKey(hexToBytes(privateKey)))
+  } catch (error) {
+    throw new XrplError('Invalid confidential private key', error)
+  }
+  if (derivedKey !== registeredKey.toUpperCase()) {
+    throw new XrplError(
+      `The private key does not match the registered ${field} ${registeredKey}`,
+    )
+  }
+}
+
+/**
  * Decrypt a holder's spendable confidential balance from the ledger.
+ *
+ * The first decrypt after the crypto module loads builds a lookup table. For an
+ * issuance whose `ConfidentialOutstandingAmount` is below 2^24 that takes about
+ * 0.1 s; for a larger one it takes tens of seconds and blocks the calling
+ * thread, so in a browser consider calling this from a Web Worker. Later
+ * decrypts reuse the table. See `decryptAmountBounded` in `@xrplf/mpt-crypto`.
  *
  * @param client - A connected Client.
  * @param account - The classic XRPL address of the token holder.
@@ -203,6 +248,8 @@ export function decryptBound(
  * @returns The decrypted spendable balance, or `0n` if the MPToken exists but has no
  * confidential spending balance set.
  * @throws {RippledError} If the account holds no MPToken for the issuance.
+ * @throws {XrplError} If `privateKey` is not the account's registered
+ * `HolderEncryptionKey`.
  */
 // eslint-disable-next-line max-params -- a connected client plus the (account, issuance, key) lookup tuple
 export async function getConfidentialBalance(
@@ -224,11 +271,16 @@ export async function getConfidentialBalance(
   if (mptoken.ConfidentialBalanceSpending == null) {
     return BigInt(0)
   }
+  assertRegisteredKey(
+    privateKey,
+    mptoken.HolderEncryptionKey,
+    'HolderEncryptionKey',
+  )
   const [issuance, crypto] = await Promise.all([
     fetchMPTokenIssuance(client, mptIssuanceID, ledgerIndex),
     loadMptCrypto(),
   ])
-  return crypto.decryptAmount(
+  return crypto.decryptAmountBounded(
     mptoken.ConfidentialBalanceSpending,
     privateKey,
     decryptBound(issuance),

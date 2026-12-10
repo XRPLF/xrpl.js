@@ -31,10 +31,9 @@ describe('assertUint64', () => {
   })
 
   it('respects a custom inclusive max', () => {
-    // e.g. decrypt rangeHigh must be < UINT64_MAX, so its max is U64_MAX - 1.
     const max = U64_MAX - 1n
-    expect(() => assertUint64(max, 'rangeHigh', max)).not.toThrow()
-    expect(() => assertUint64(max + 1n, 'rangeHigh', max)).toThrow(/rangeHigh/u)
+    expect(() => assertUint64(max, 'bound', max)).not.toThrow()
+    expect(() => assertUint64(max + 1n, 'bound', max)).toThrow(/bound/u)
   })
 })
 

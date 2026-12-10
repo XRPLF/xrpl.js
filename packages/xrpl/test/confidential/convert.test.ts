@@ -1,4 +1,4 @@
-import { decryptAmount } from '@xrplf/mpt-crypto'
+import { decryptAmountBounded } from '@xrplf/mpt-crypto'
 import { assert } from 'chai'
 
 import { type Client } from '../../src'
@@ -62,7 +62,11 @@ describe('confidential/prepareConfidentialConvert', function () {
     assert.lengthOf(tx.ZKProof as string, 128)
     // end-to-end: the holder ciphertext the builder produced decrypts correctly
     assert.strictEqual(
-      await decryptAmount(tx.HolderEncryptedAmount, PRIVATE_KEY, 10_000n),
+      await decryptAmountBounded(
+        tx.HolderEncryptedAmount,
+        PRIVATE_KEY,
+        10_000n,
+      ),
       1000n,
     )
   })
@@ -111,7 +115,7 @@ describe('confidential/prepareConfidentialConvert', function () {
     const tx = await prepareConfidentialConvert(client, base)
     assert.isString(tx.AuditorEncryptedAmount)
     assert.strictEqual(
-      await decryptAmount(
+      await decryptAmountBounded(
         tx.AuditorEncryptedAmount as string,
         PRIVATE_KEY,
         10_000n,

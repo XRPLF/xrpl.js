@@ -30,9 +30,17 @@ export type { Participant, PedersenParams, SendProofParams } from './types'
 export {
   generateBlindingFactor,
   encryptAmount,
-  decryptAmount,
   getPedersenCommitment,
 } from './primitives'
+
+export {
+  DEFAULT_DECRYPT_BITS,
+  MAX_DECRYPT_BITS,
+  bitsFor,
+  decryptAmount,
+  decryptAmountBounded,
+  decryptAmountWithBits,
+} from './decrypt'
 
 export { addCiphertexts, subtractCiphertexts } from './homomorphic'
 

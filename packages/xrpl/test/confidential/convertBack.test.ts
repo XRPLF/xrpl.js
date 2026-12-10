@@ -1,5 +1,5 @@
 import {
-  decryptAmount,
+  decryptAmountBounded,
   encryptAmount,
   generateBlindingFactor,
 } from '@xrplf/mpt-crypto'
@@ -12,6 +12,7 @@ import {
   ADDR_A,
   ISSUANCE_ID,
   KEY_A,
+  KEY_B,
   assertRejects,
   assertRejectsXrplError,
   mockClient,
@@ -59,7 +60,11 @@ describe('confidential/prepareConfidentialConvertBack', function () {
     assert.lengthOf(tx.ZKProof, 1632)
     // the revealed-amount ciphertext decrypts back to the amount
     assert.strictEqual(
-      await decryptAmount(tx.HolderEncryptedAmount, KEY_A.privateKey, 10_000n),
+      await decryptAmountBounded(
+        tx.HolderEncryptedAmount,
+        KEY_A.privateKey,
+        10_000n,
+      ),
       200n,
     )
   })
@@ -77,7 +82,7 @@ describe('confidential/prepareConfidentialConvertBack', function () {
     })
     assert.isString(tx.AuditorEncryptedAmount)
     assert.strictEqual(
-      await decryptAmount(
+      await decryptAmountBounded(
         tx.AuditorEncryptedAmount as string,
         KEY_A.privateKey,
         10_000n,
@@ -95,6 +100,32 @@ describe('confidential/prepareConfidentialConvertBack', function () {
     const client = mockClient({
       issuance: {},
       mptoken: { [ADDR_A]: { ConfidentialBalanceSpending: spending } },
+    })
+    await assertRejectsXrplError(async () =>
+      prepareConfidentialConvertBack(client, {
+        account: ADDR_A,
+        amount: 100n,
+        holderKeypair: KEY_A,
+        mptIssuanceID: ISSUANCE_ID,
+        sequence: 5,
+      }),
+    )
+  })
+
+  it('throws when the holder key is not the registered HolderEncryptionKey', async function () {
+    const spending = await encryptAmount(
+      500n,
+      KEY_B.publicKey,
+      await generateBlindingFactor(),
+    )
+    const client = mockClient({
+      issuance: { IssuerEncryptionKey: KEY_A.publicKey },
+      mptoken: {
+        [ADDR_A]: {
+          ConfidentialBalanceSpending: spending,
+          HolderEncryptionKey: KEY_B.publicKey,
+        },
+      },
     })
     await assertRejectsXrplError(async () =>
       prepareConfidentialConvertBack(client, {
