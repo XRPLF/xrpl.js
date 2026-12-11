@@ -59,7 +59,7 @@ Run the full test suite in order:
 1. npm run build && npm run lint
 2. npm test
 3. Start xrpld Docker container (based on CONTRIBUTING.md):
-   - Use the image CI uses. It is `rippleci/xrpld:develop` unless `.github/xrpld-image.env` sets `XRPLD_PRIVATE_VERSION`; a private image needs GitLab registry credentials, so if one is configured and you can't pull it, say so and stop rather than test against a different node. Pull it first (`docker pull <image>`) so a stale local copy isn't used.
+   - Use the image CI uses. It is `xrplf/xrpld:develop` unless `.github/xrpld-image.env` sets `XRPLD_PRIVATE_VERSION`; a private image needs GitLab registry credentials, so if one is configured and you can't pull it, say so and stop rather than test against a different node. Pull it first (`docker pull <image>`) so a stale local copy isn't used.
    - Pre-run cleanup (in case a previous run left a container behind): `docker rm -f xrpld-service 2>/dev/null || true`
    - Start the container: `docker run --detach --rm --publish 6006:6006 --volume "$PWD/.ci-config:/etc/xrpld/" --name xrpld-service <image> --standalone`
    - Wait for port 6006 with a bounded timeout and halt on failure:
