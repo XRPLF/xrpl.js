@@ -16,6 +16,11 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ### Added
 * Add 19 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
+* Adds support for Custom Definitions to `client.submit()` and `client.submitAndWait()`
+* Custom definitions support for `util.encode`, `util.decode`, `util.encodeForSigning`, `Wallet.sign`, and `client.getDefinitions()` / `client.definitions`.
+* Optional custom `definitions` for the multi-party signing helpers: `multisign`, `verifySignature`, `Wallet.verifyTransaction`, `signMultiBatch` (`opts.definitions`), `combineBatchSigners`, `signAsSponsor` (`opts.definitions`), `combineSponsorSigners`, `signLoanSetByCounterparty` (`opts.definitions`) and `combineLoanSetCounterpartySigners`, so transactions of a custom type can be multisigned, batched, sponsored or counter-signed.
+* `convertTxFlagsToNumber(tx, definitions?)` resolves object-style `Flags` (e.g. `{ tfSomeFlag: true }`) of a custom transaction type from the definitions' `TRANSACTION_FLAGS`; `Wallet.sign`, `validate`, `client.autofill` and Batch inner-transaction autofill pass their definitions to it. Transaction types that have their own flags in xrpl.js (for example `Payment`) are unchanged.
+* `ClientOptions.definitions` sets `Client.definitions` when the client is constructed.
 
 ## 5.4.0 (2026-12-02)
 

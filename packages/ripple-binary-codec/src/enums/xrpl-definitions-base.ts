@@ -15,6 +15,7 @@ interface DefinitionsData {
   FIELDS: (string | FieldInfo)[][]
   TRANSACTION_RESULTS: Record<string, number>
   TRANSACTION_TYPES: Record<string, number>
+  TRANSACTION_FLAGS?: Record<string, Record<string, number>>
 }
 
 /**
@@ -52,6 +53,8 @@ class XrplDefinitionsBase {
   granularPermissions: Record<string, number>
   // Defined delegatable permissions
   delegatablePermissions: BytesLookup
+  // Maps a transaction type (and `universal`) to its flag names and values
+  transactionFlags: Record<string, Record<string, number>>
 
   /**
    * Present rippled types in a typed and updatable format.
@@ -89,6 +92,8 @@ class XrplDefinitionsBase {
     this.transactionNames = Object.entries(enums.TRANSACTION_TYPES)
       .filter(([_key, value]) => value >= 0)
       .map(([key, _value]) => key)
+
+    this.transactionFlags = enums.TRANSACTION_FLAGS ?? {}
 
     this.dataTypes = {} // Filled in via associateTypes
     this.associateTypes(types)

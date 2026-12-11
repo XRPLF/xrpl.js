@@ -3,6 +3,7 @@
 /* eslint-disable max-lines -- Client is a large file w/ lots of imports/exports */
 import BigNumber from 'bignumber.js'
 import { EventEmitter } from 'eventemitter3'
+import { XrplDefinitions, XrplDefinitionsBase } from 'ripple-binary-codec'
 
 import {
   RippledError,
@@ -116,6 +117,12 @@ export interface ClientOptions extends ConnectionUserOptions {
    */
   maxFeeXRP?: string
   /**
+   * Custom rippled types to use instead of the default. Used for sidechains and amendments.
+   * Sets `Client.definitions`, which `submit`, `submitAndWait`, `autofill` and the other
+   * Client helpers then use. Defaults to the built-in definitions.
+   */
+  definitions?: XrplDefinitionsBase
+  /**
    * Duration to wait for a request to timeout.
    */
   timeout?: number
@@ -227,6 +234,12 @@ class Client extends EventEmitter<EventTypes> {
   public buildVersion: string | undefined
 
   /**
+   * Custom rippled types to use instead of the default. Used for sidechains and amendments.
+   *
+   */
+  public definitions: XrplDefinitionsBase | undefined
+
+  /**
    * API Version used by the server this client is connected to
    *
    */
@@ -266,6 +279,7 @@ class Client extends EventEmitter<EventTypes> {
 
     this.feeCushion = options.feeCushion ?? DEFAULT_FEE_CUSHION
     this.maxFeeXRP = options.maxFeeXRP ?? DEFAULT_MAX_FEE_XRP
+    this.definitions = options.definitions
 
     this.connection = new Connection(server, options)
 
@@ -634,6 +648,24 @@ class Client extends EventEmitter<EventTypes> {
   }
 
   /**
+   * Fetches the server's definitions (`server_definitions`) and stores them in
+   * `this.definitions`, so custom transaction types can be signed and submitted.
+   *
+   * @throws {XrplError} If the response did not include definitions.
+   */
+  public async getDefinitions(): Promise<void> {
+    const { result } = await this.request({
+      command: 'server_definitions',
+    })
+    if (result.TYPES === undefined) {
+      throw new XrplError(
+        'server_definitions response did not include definitions',
+      )
+    }
+    this.definitions = new XrplDefinitions(result)
+  }
+
+  /**
    * Autofills fields in a transaction. This will set `Sequence`, `Fee`,
    * `lastLedgerSequence` according to the current state of the server this Client
    * is connected to. It also converts all X-Addresses to classic addresses and
@@ -691,7 +723,7 @@ class Client extends EventEmitter<EventTypes> {
     const tx = { ...transaction }
 
     setValidAddresses(tx)
-    tx.Flags = convertTxFlagsToNumber(tx)
+    tx.Flags = convertTxFlagsToNumber(tx, this.definitions)
 
     const promises: Array<Promise<void>> = []
     tx.NetworkID ??= txNeedsNetworkID(this) ? this.networkID : undefined
@@ -799,8 +831,11 @@ class Client extends EventEmitter<EventTypes> {
       wallet?: Wallet
     },
   ): Promise<SubmitResponse> {
-    const signedTx = await getSignedTx(this, transaction, opts)
-    return submitRequest(this, signedTx, opts?.failHard)
+    const signedTx = await getSignedTx(this, transaction, {
+      ...opts,
+      definitions: this.definitions,
+    })
+    return submitRequest(this, signedTx, opts?.failHard, this.definitions)
   }
 
   /**
@@ -873,16 +908,24 @@ class Client extends EventEmitter<EventTypes> {
       wallet?: Wallet
     },
   ): Promise<TxResponse<T>> {
-    const signedTx = await getSignedTx(this, transaction, opts)
+    const signedTx = await getSignedTx(this, transaction, {
+      ...opts,
+      definitions: this.definitions,
+    })
 
-    const lastLedger = getLastLedgerSequence(signedTx)
+    const lastLedger = getLastLedgerSequence(signedTx, this.definitions)
     if (lastLedger == null) {
       throw new ValidationError(
         'Transaction must contain a LastLedgerSequence value for reliable submission.',
       )
     }
 
-    const response = await submitRequest(this, signedTx, opts?.failHard)
+    const response = await submitRequest(
+      this,
+      signedTx,
+      opts?.failHard,
+      this.definitions,
+    )
 
     if (response.result.engine_result.startsWith('tem')) {
       throw new XrplError(
@@ -890,7 +933,7 @@ class Client extends EventEmitter<EventTypes> {
       )
     }
 
-    const txHash = hashes.hashSignedTx(signedTx)
+    const txHash = hashes.hashSignedTx(signedTx, this.definitions)
     return waitForFinalTransactionOutcome(
       this,
       txHash,

@@ -1,4 +1,8 @@
-import { encode, encodeForSigningBatch } from 'ripple-binary-codec'
+import {
+  encode,
+  encodeForSigningBatch,
+  XrplDefinitionsBase,
+} from 'ripple-binary-codec'
 import { sign } from 'ripple-keypairs'
 
 import { ValidationError } from '../errors'
@@ -70,13 +74,18 @@ function getBatchSeqValue(transaction: Batch): number {
  * @param opts.batchAccount - The account submitting the inner Batch transaction, on behalf of which is this signature.
  * @param opts.multisign - Specify true/false to use multisign or actual address (classic/x-address) to make multisign tx request.
  *                       The actual address is only needed in the case of regular key usage.
+ * @param opts.definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @throws ValidationError if the transaction is malformed.
  */
 // eslint-disable-next-line max-lines-per-function -- cohesive signing routine
 export function signMultiBatch(
   wallet: Wallet,
   transaction: Batch,
-  opts: { batchAccount?: string; multisign?: boolean | string } = {},
+  opts: {
+    batchAccount?: string
+    multisign?: boolean | string
+    definitions?: XrplDefinitionsBase
+  } = {},
 ): void {
   const batchAccount = opts.batchAccount ?? wallet.classicAddress
   let multisignAddress: boolean | string = false
@@ -94,7 +103,7 @@ export function signMultiBatch(
    * This will throw a more clear error for JS users if the supplied transaction has incorrect formatting
    */
 
-  validate(transaction)
+  validate(transaction, opts.definitions)
 
   // An account must sign the Batch if it authorizes an inner transaction, is
   // the `Counterparty` of one, or is the Sponsor of a co-signed one.
@@ -137,7 +146,7 @@ export function signMultiBatch(
     sequence: getBatchSeqValue(transaction),
     flags: transaction.Flags,
     txIDs: transaction.RawTransactions.map((rawTx) =>
-      hashSignedTx(rawTx.RawTransaction),
+      hashSignedTx(rawTx.RawTransaction, opts.definitions),
     ),
     batchAccount,
     // Multi-signed batch signers also bind the inner signer account.
@@ -161,6 +170,7 @@ export function signMultiBatch(
  * single transaction with all BatchSigners that then gets signed and returned.
  *
  * @param transactions The transactions to combine `BatchSigners` values on.
+ * @param definitions Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns A single signed Transaction which has all BatchSigners from transactions within it.
  * @throws ValidationError if:
  * - There were no transactions given to sign
@@ -168,13 +178,14 @@ export function signMultiBatch(
  */
 export function combineBatchSigners(
   transactions: Array<Batch | string>,
+  definitions?: XrplDefinitionsBase,
 ): string {
   if (transactions.length === 0) {
     throw new ValidationError('There are 0 transactions to combine.')
   }
 
   const decodedTransactions: Transaction[] = transactions.map((txOrBlob) => {
-    return getDecodedTransaction(txOrBlob)
+    return getDecodedTransaction(txOrBlob, definitions)
   })
 
   decodedTransactions.forEach((tx) => {
@@ -200,9 +211,12 @@ export function combineBatchSigners(
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- checked above
   const batchTransactions = decodedTransactions as Batch[]
 
-  validateBatchTransactionEquivalence(batchTransactions)
+  validateBatchTransactionEquivalence(batchTransactions, definitions)
 
-  return encode(getTransactionWithAllBatchSigners(batchTransactions))
+  return encode(
+    getTransactionWithAllBatchSigners(batchTransactions),
+    definitions,
+  )
 }
 
 /**
@@ -212,15 +226,19 @@ export function combineBatchSigners(
  * different payloads and cannot be combined.
  *
  * @param tx - The Batch transaction to derive the key from.
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns A stable string key for equivalence comparison.
  */
-function getBatchEquivalenceKey(tx: Batch): string {
+function getBatchEquivalenceKey(
+  tx: Batch,
+  definitions?: XrplDefinitionsBase,
+): string {
   return JSON.stringify({
     account: tx.Account,
     sequence: getBatchSeqValue(tx),
     flags: tx.Flags,
     transactionIDs: tx.RawTransactions.map((rawTx) =>
-      hashSignedTx(rawTx.RawTransaction),
+      hashSignedTx(rawTx.RawTransaction, definitions),
     ),
   })
 }
@@ -229,14 +247,23 @@ function getBatchEquivalenceKey(tx: Batch): string {
  * The transactions should all be equal except for the 'Signers' field.
  *
  * @param transactions - An array of Transactions which are expected to be equal other than 'Signers'.
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @throws ValidationError if the transactions are not equal in any field other than 'Signers'.
  */
-function validateBatchTransactionEquivalence(transactions: Batch[]): void {
-  const exampleTransaction = getBatchEquivalenceKey(transactions[0])
+function validateBatchTransactionEquivalence(
+  transactions: Batch[],
+  definitions?: XrplDefinitionsBase,
+): void {
+  const exampleTransaction = getBatchEquivalenceKey(
+    transactions[0],
+    definitions,
+  )
   if (
     transactions
       .slice(1)
-      .some((tx) => getBatchEquivalenceKey(tx) !== exampleTransaction)
+      .some(
+        (tx) => getBatchEquivalenceKey(tx, definitions) !== exampleTransaction,
+      )
   ) {
     throw new ValidationError(
       'Account, sequence, flags, and transaction hashes must be the same for all provided transactions.',
