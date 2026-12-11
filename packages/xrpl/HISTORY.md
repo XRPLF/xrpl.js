@@ -16,6 +16,10 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 * Remove support for the `XChainBridge` amendment, which xrpld removed ([XRPLF/rippled#8255](https://github.com/XRPLF/rippled/pull/8255)). It was never enabled on Mainnet, Testnet or Devnet. Removed: the `XChainAccountCreateCommit`, `XChainAddAccountCreateAttestation`, `XChainAddClaimAttestation`, `XChainClaim`, `XChainCommit`, `XChainCreateBridge`, `XChainCreateClaimID` and `XChainModifyBridge` transactions and `XChainModifyBridgeFlags`; the `Bridge`, `XChainOwnedClaimID` and `XChainOwnedCreateAccountClaimID` ledger entries; the `XChainBridge` type; `getXChainClaimID`; and the `bridge`, `xchain_owned_claim_id` and `xchain_owned_create_account_claim_id` options of `ledger_entry` and `account_objects`. Code that uses any of them no longer compiles, and an XChain transaction no longer encodes or decodes.
 
+  Migration:
+  - Delete code that uses these types. No public network ever enabled XChainBridge, so no transaction there needs it.
+  - On a private network that enabled XChainBridge on xrpld 3.5.0 or older, stay on `xrpl` 5.x, which still supports it.
+
 ### Added
 * Add 16 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
 
