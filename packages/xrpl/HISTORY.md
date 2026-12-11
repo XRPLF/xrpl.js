@@ -13,6 +13,13 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
   - Compare results with `.lt()`, `.gt()`, `.isEqualTo()` or `.isZero()`. `<` and `>` between two results compare them as strings, so `dropsToXrp('9000000') < dropsToXrp('10000000')` is `false`, and `===` is always `false` for two results. TypeScript does not catch either.
 * Drop support for Node.js 20, which reached end-of-life on April 30, 2026. `xrpl` now requires Node.js 22.12.0 or later.
 * `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. If you sign with a regular key, create the wallet with `masterAddress` set to the account's address, for example `Wallet.fromSeed(regularKeySeed, { masterAddress })`. Before, `Wallet.sign` signed for any `Account`, so signing with the wrong wallet only failed when rippled rejected the transaction.
+* `@xrplf/mpt-crypto`'s `decryptAmount` no longer takes a `rangeHigh` argument; call `decryptAmountBounded(ciphertext, privateKey, maxAmount)` to decrypt against an upper bound. This affects code that calls the module returned by `loadMptCrypto()` directly. The confidential builders and `getConfidentialBalance` keep their signatures.
+
+### Added
+* Confidential MPT balances of any size can be decrypted. `getConfidentialBalance` and the `prepareConfidentialSend`, `prepareConfidentialConvertBack` and `prepareConfidentialClawback` builders now use mpt-crypto's Baby-Step Giant-Step solver; the brute-force search it replaces took about 3 seconds per 1,000,000 of `ConfidentialOutstandingAmount`. The first decrypt builds a lookup table, which takes about 0.1 seconds for an issuance whose `ConfidentialOutstandingAmount` is below 2^24 and tens of seconds for a larger one, and blocks the calling thread. See [Decrypting balances](./src/confidential/README.md#decrypting-balances).
+
+### Changed
+* `getConfidentialBalance`, `prepareConfidentialSend`, `prepareConfidentialConvertBack` and `prepareConfidentialClawback` throw an `XrplError` before decrypting when the private key is not the one registered on the ledger (`HolderEncryptionKey`, or `IssuerEncryptionKey` for a clawback that decrypts the balance). Before, a wrong key failed only after the full decrypt search.
 
 ### Added
 * Add 19 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.

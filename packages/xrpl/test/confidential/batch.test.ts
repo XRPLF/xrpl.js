@@ -1,5 +1,5 @@
 import {
-  decryptAmount,
+  decryptAmountBounded,
   encryptAmount,
   generateBlindingFactor,
 } from '@xrplf/mpt-crypto'
@@ -495,7 +495,7 @@ describe('confidential/prepareConfidentialBatch', function () {
     if (send.TransactionType !== 'ConfidentialMPTSend') {
       throw new Error('expected a ConfidentialMPTSend inner')
     }
-    const decrypted = await decryptAmount(
+    const decrypted = await decryptAmountBounded(
       send.DestinationEncryptedAmount,
       KEY_B.privateKey,
       100n,

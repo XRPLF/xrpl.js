@@ -117,6 +117,35 @@ const spendable = await getConfidentialBalance(
 // prepare -> submitAndWait pattern.
 ```
 
+## Decrypting balances
+
+`getConfidentialBalance` decrypts a balance, and so do `prepareConfidentialSend`
+and `prepareConfidentialConvertBack` (the proof needs the current balance) and
+`prepareConfidentialClawback` when no `amount` is given. Decrypting means
+searching for the amount with a lookup table that the crypto module builds on
+first use:
+
+- **Issuances whose `ConfidentialOutstandingAmount` is below 2^24** (about 16.7
+  million) use a small table that builds in about 0.1 s.
+- **Larger issuances** use a table that takes tens of seconds to build (about
+  17 s on an Apple M4 Pro). The build blocks the calling thread, so in a browser
+  run these calls in a Web Worker. Later decrypts reuse the table and take well
+  under a second.
+- **Balances of 2^40 or more** (about 1.1 trillion) need a wider search that can
+  take minutes to hours, depending on how far above 2^40 the issuance's
+  `ConfidentialOutstandingAmount` is.
+
+Tables live in memory only, so each page load or process builds them again.
+
+Before decrypting, these functions check that the private key you passed is the
+one registered on the ledger (`HolderEncryptionKey`, or `IssuerEncryptionKey` for
+a clawback) and throw an `XrplError` if it is not. A wrong key could never
+decrypt the balance, and would otherwise search the whole range before failing.
+
+Decryption time grows with the balance, so don't let an untrusted party time it.
+See [`@xrplf/mpt-crypto`](../../../mpt-crypto/README.md#decrypting-amounts) for
+the details.
+
 ## Builders
 
 | Builder | Actor | Purpose |
@@ -216,7 +245,8 @@ shaping each inner (`tfInnerBatchTxn`, `Fee: '0'`), and autofilling the outer fe
 
 - `deriveConfidentialKeypair(seed?)` — derive an ElGamal keypair (see [Keys](#keys)).
 - `getConfidentialBalance(client, account, mptIssuanceID, privateKey)` — decrypt
-  and return an account's spendable confidential balance.
+  and return an account's spendable confidential balance (see
+  [Decrypting balances](#decrypting-balances)).
 - `fetchMPToken`, `fetchMPTokenIssuance`, `getAccountSequence`, `accountIdHex` —
   lower-level ledger reads the builders use, exported for advanced callers.
 - `loadMptCrypto()` — force-load the WASM module (e.g. to warm the cache before a
