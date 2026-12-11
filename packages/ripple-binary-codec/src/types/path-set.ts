@@ -1,5 +1,6 @@
 import { AccountID } from './account-id'
 import { Currency } from './currency'
+import { Hash192 } from './hash-192'
 import { BinaryParser } from '../serdes/binary-parser'
 import { SerializedType, JsonObject } from './serialized-type'
 import { bytesToHex, concat } from '@xrplf/isomorphic/utils'
@@ -16,14 +17,18 @@ const PATH_SEPARATOR_BYTE = 0xff
 const TYPE_ACCOUNT = 0x01
 const TYPE_CURRENCY = 0x10
 const TYPE_ISSUER = 0x20
+const TYPE_MPT = 0x40
+const TYPE_ALL = TYPE_ACCOUNT | TYPE_CURRENCY | TYPE_ISSUER | TYPE_MPT
 
 /**
- * The object representation of a Hop, an issuer AccountID, an account AccountID, and a Currency
+ * The object representation of a Hop, an issuer AccountID, an account AccountID, and a Currency.
+ * Alternatively, this could also contain an MPTIssuanceID
  */
 interface HopObject extends JsonObject {
   issuer?: string
   account?: string
   currency?: string
+  mpt_issuance_id?: string
 }
 
 /**
@@ -33,7 +38,8 @@ function isHopObject(arg): arg is HopObject {
   return (
     arg.issuer !== undefined ||
     arg.account !== undefined ||
-    arg.currency !== undefined
+    arg.currency !== undefined ||
+    arg.mpt_issuance_id !== undefined
   )
 }
 
@@ -57,10 +63,31 @@ class Hop extends SerializedType {
    *
    * @param value Either a hop or HopObject to create a hop with
    * @returns a Hop
+   * @throws Error if the hop is empty, sets both currency and mpt_issuance_id,
+   *   or has an issuer that differs from the issuer in its mpt_issuance_id.
    */
+  // eslint-disable-next-line complexity -- one branch per hop field and its checks
   static from(value: Hop | HopObject): Hop {
     if (value instanceof Hop) {
       return value
+    }
+
+    if (
+      !value.account &&
+      !value.currency &&
+      !value.mpt_issuance_id &&
+      !value.issuer
+    ) {
+      // An empty type byte would be read back as the end of the PathSet.
+      throw new Error(
+        'A path hop must contain at least one of account, currency, mpt_issuance_id, or issuer',
+      )
+    }
+
+    if (value.currency && value.mpt_issuance_id) {
+      throw new Error(
+        'Currency and mpt_issuance_id are mutually exclusive in a path hop',
+      )
     }
 
     const bytes: Array<Uint8Array> = [Uint8Array.from([0])]
@@ -70,13 +97,26 @@ class Hop extends SerializedType {
       bytes[0][0] |= TYPE_ACCOUNT
     }
 
+    let mptIssuer: Uint8Array | undefined
     if (value.currency) {
       bytes.push(Currency.from(value.currency).toBytes())
       bytes[0][0] |= TYPE_CURRENCY
+    } else if (value.mpt_issuance_id) {
+      const mptId = Hash192.from(value.mpt_issuance_id).toBytes()
+      // The MPTIssuanceID is a 4-byte sequence followed by the issuer.
+      mptIssuer = mptId.slice(4)
+      bytes.push(mptId)
+      bytes[0][0] |= TYPE_MPT
     }
 
     if (value.issuer) {
-      bytes.push(AccountID.from(value.issuer).toBytes())
+      const issuer = AccountID.from(value.issuer).toBytes()
+      if (mptIssuer && bytesToHex(issuer) !== bytesToHex(mptIssuer)) {
+        throw new Error(
+          'A path hop issuer must match the issuer in its mpt_issuance_id',
+        )
+      }
+      bytes.push(issuer)
       bytes[0][0] |= TYPE_ISSUER
     }
 
@@ -88,9 +128,22 @@ class Hop extends SerializedType {
    *
    * @param parser BinaryParser to read the Hop from
    * @returns a Hop
+   * @throws Error if the type byte is empty, sets a bit this codec does not
+   *   recognize, or sets both the currency and MPT bits.
    */
   static fromParser(parser: BinaryParser): Hop {
     const type = parser.readUInt8()
+
+    if (type === 0 || type & ~TYPE_ALL) {
+      throw new Error(`Invalid path hop type byte: 0x${type.toString(16)}`)
+    }
+
+    if (type & TYPE_CURRENCY && type & TYPE_MPT) {
+      throw new Error(
+        'Currency and mpt_issuance_id are mutually exclusive in a path hop',
+      )
+    }
+
     const bytes: Array<Uint8Array> = [Uint8Array.from([type])]
 
     if (type & TYPE_ACCOUNT) {
@@ -99,6 +152,8 @@ class Hop extends SerializedType {
 
     if (type & TYPE_CURRENCY) {
       bytes.push(parser.read(Currency.width))
+    } else if (type & TYPE_MPT) {
+      bytes.push(parser.read(Hash192.width))
     }
 
     if (type & TYPE_ISSUER) {
@@ -117,13 +172,17 @@ class Hop extends SerializedType {
     const hopParser = new BinaryParser(bytesToHex(this.bytes))
     const type = hopParser.readUInt8()
 
-    let account, currency, issuer
+    let account, currency, issuer, mpt_issuance_id
     if (type & TYPE_ACCOUNT) {
       account = (AccountID.fromParser(hopParser) as AccountID).toJSON()
     }
 
     if (type & TYPE_CURRENCY) {
       currency = (Currency.fromParser(hopParser) as Currency).toJSON()
+    }
+
+    if (type & TYPE_MPT) {
+      mpt_issuance_id = Hash192.fromParser(hopParser).toHex()
     }
 
     if (type & TYPE_ISSUER) {
@@ -141,6 +200,10 @@ class Hop extends SerializedType {
 
     if (currency) {
       result.currency = currency
+    }
+
+    if (mpt_issuance_id) {
+      result.mpt_issuance_id = mpt_issuance_id
     }
 
     return result

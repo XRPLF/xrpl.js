@@ -14,7 +14,8 @@ Keep `main` releasable as a minor or patch version. Don't merge a breaking chang
 
 - Open breaking-change PRs against the next major's branch, for example `xrpl-6.0.0`. Create it from `main` if it doesn't exist yet. One branch can carry majors for several packages.
 - Rebase the branch onto `main` to keep it current.
-- When the major is ready, release any pending fixes from `main` first. Then rebase the major branch onto `main`, merge it, and release the major from `main`. Release each package before the packages that depend on it.
+- When the major is ready, release any pending fixes from `main` first. Then rebase the major branch onto `main` and open a PR into `main`. Don't squash-merge it or use **Rebase and merge**, which rewrites every commit. Once the PR is approved and CI passes, a maintainer fast-forwards `main` to the PR's head commit (`git push origin <head-sha>:main`), so `main` gets every commit with its SHA and signature.
+- Release the major from `main`. Release each package before the packages that depend on it.
 
 ## Set up your dev environment
 
@@ -55,7 +56,7 @@ npm run lint
 
 ## Running Tests
 
-For integration and browser tests, we use a `rippled` node in standalone mode to test xrpl.js code against. To set this up, you can either configure and run `rippled` locally, or set up the Docker container `rippleci/rippled` by [following these instructions](#integration-tests). The latter will require you to [install Docker](https://docs.docker.com/get-docker/).
+For integration and browser tests, we use a `rippled` node in standalone mode to test xrpl.js code against. To set this up, you can either configure and run `rippled` locally, or set up the Docker container `xrplf/xrpld` by [following these instructions](#integration-tests). The latter will require you to [install Docker](https://docs.docker.com/get-docker/).
 
 ### Unit Tests
 
@@ -77,7 +78,7 @@ docker run \
   --publish 6006:6006 \
   --volume "$PWD/.ci-config:/etc/xrpld/" \
   --name xrpld-service \
-  rippleci/xrpld:develop --standalone
+  xrplf/xrpld:develop --standalone
 npm run build
 npm run test:integration
 ```
@@ -87,10 +88,10 @@ Breaking down the command:
 * `--publish 6006:6006` exposes the admin WebSocket port on the host.
 * `--volume "$PWD/.ci-config:/etc/xrpld/"` mounts the host directory containing `xrpld.cfg` and `validators.txt` into the container. The host path may be relative, but the container path must be absolute; `$PWD` is used so the command works regardless of where it's run from.
 * `--name xrpld-service` names the container — this is the label shown by `docker ps` / `docker stats`.
-* `rippleci/xrpld:develop` is the image, regularly rebuilt from the `develop` branch of `rippled`. Omitting the tag resolves to `:latest`.
+* `xrplf/xrpld:develop` is the official xrpld image, rebuilt from the `develop` branch of `rippled`. Releases are tagged by version (for example `xrplf/xrpld:3.5.0`); there is no `:latest` tag, so always give one.
 * `--standalone` is passed to the image's entrypoint (`xrpld`) to start the node in standalone mode.
 
-Maintainers can run integration and browser tests against a private xrpld image by committing a version to `.github/xrpld-image.env`. Set `XRPLD_PRIVATE_VERSION` to the version without the `private-` prefix (for example, `XRPLD_PRIVATE_VERSION=3.3.0-rc2`); every workflow run triggered afterwards — including pull request runs — pulls `registry.gitlab.com/ripple/xrpledger/xrpld_package_deploy/xrpld-private:private-<version>`. Leave the value empty to use the default public image `rippleci/xrpld:develop`.
+Maintainers can run integration and browser tests against a private xrpld image by committing a version to `.github/xrpld-image.env`. Set `XRPLD_PRIVATE_VERSION` to the version without the `private-` prefix (for example, `XRPLD_PRIVATE_VERSION=3.3.0-rc2`); every workflow run triggered afterwards — including pull request runs — pulls `registry.gitlab.com/ripple/xrpledger/xrpld_package_deploy/xrpld-private:private-<version>`. Leave the value empty to use the default public image `xrplf/xrpld:develop`.
 
 Private image access requires the repository variable `GITLAB_REGISTRY_USERNAME` and repository secret `GITLAB_REGISTRY_TOKEN`, configured with a GitLab deploy token that has `read_registry` access. These credentials are not exposed to fork pull requests, so a private version must be tested from a branch in this repository; a fork pull request with a private version set will fail fast rather than silently fall back.
 
@@ -129,7 +130,7 @@ docker run \
   --publish 6006:6006 \
   --volume "$PWD/.ci-config:/etc/xrpld/" \
   --name xrpld-service \
-  rippleci/xrpld:develop --standalone
+  xrplf/xrpld:develop --standalone
 npm run test:browser
 ```
 

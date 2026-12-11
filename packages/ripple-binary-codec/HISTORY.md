@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### BREAKING CHANGES
+* Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+
+## 2.11.1 (2026-12-02)
+
+### Fixed
+* `Amount` now throws for MPT values above `2^63 - 1` instead of encoding a truncated value (#3368).
+* `UInt64.from` now throws when given a `bigint` that is negative, or a `bigint` or `number` that does not fit in 64 bits, instead of truncating it.
+* `encodeForSigningClaim` now throws if `amount` is not a non-negative integer (in drops) that fits in 64 bits.
+* `encode()` and `decode()` now support MPT path hops (`mpt_issuance_id`, path-hop type `0x40`), with or without an `issuer`. When encoding, the `issuer` must match the issuer in the `mpt_issuance_id`. `decode()` now throws an error on a path-hop type byte with an unrecognized bit set, where it previously decoded it incorrectly.
+
 ## 2.11.0 (2026-09-11)
 
 ### Added
