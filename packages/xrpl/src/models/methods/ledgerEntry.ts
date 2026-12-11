@@ -1,4 +1,3 @@
-import { Currency, XChainBridge } from '../common'
 import { LedgerEntry } from '../ledger'
 
 import { BaseRequest, BaseResponse, LookupByLedgerRequest } from './baseMethod'
@@ -200,30 +199,6 @@ export interface LedgerEntryRequest extends BaseRequest, LookupByLedgerRequest {
    */
   nft_page?: string
 
-  bridge_account?: string
-
-  bridge?: XChainBridge
-
-  xchain_owned_claim_id?:
-    | {
-        locking_chain_door: string
-        locking_chain_issue: Currency
-        issuing_chain_door: string
-        issuing_chain_issue: Currency
-        xchain_owned_claim_id: string | number
-      }
-    | string
-
-  xchain_owned_create_account_claim_id?:
-    | {
-        locking_chain_door: string
-        locking_chain_issue: Currency
-        issuing_chain_door: string
-        issuing_chain_issue: Currency
-        xchain_owned_create_account_claim_id: string | number
-      }
-    | string
-
   delegate?: {
     account: string
     authorize: string
@@ -250,10 +225,6 @@ export interface LedgerEntryAccountRootRequest extends LedgerEntryRequest {
 
 export interface LedgerEntryAMMRequest extends LedgerEntryRequest {
   amm: Required<LedgerEntryRequest>['amm']
-}
-
-export interface LedgerEntryBridgeRequest extends LedgerEntryRequest {
-  bridge: Required<LedgerEntryRequest>['bridge']
 }
 
 export interface LedgerEntryCheckRequest extends LedgerEntryRequest {
@@ -310,16 +281,6 @@ export interface LedgerEntryRippleStateRequest extends LedgerEntryRequest {
 
 export interface LedgerEntryTicketRequest extends LedgerEntryRequest {
   ticket: Required<LedgerEntryRequest>['ticket']
-}
-
-// eslint-disable-next-line max-len -- Disable for interface declaration.
-export interface LedgerEntryXChainOwnedClaimIDRequest extends LedgerEntryRequest {
-  xchain_owned_claim_id: Required<LedgerEntryRequest>['xchain_owned_claim_id']
-}
-
-// eslint-disable-next-line max-len -- Disable for interface declaration.
-export interface LedgerEntryXChainOwnedCreateAccountClaimIDRequest extends LedgerEntryRequest {
-  xchain_owned_create_account_claim_id: Required<LedgerEntryRequest>['xchain_owned_create_account_claim_id']
 }
 
 export type LedgerEntryBinaryRequest = LedgerEntryRequest & {

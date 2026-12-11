@@ -14,8 +14,10 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 * Drop support for Node.js 20, which reached end-of-life on April 30, 2026. `xrpl` now requires Node.js 22.12.0 or later.
 * `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. If you sign with a regular key, create the wallet with `masterAddress` set to the account's address, for example `Wallet.fromSeed(regularKeySeed, { masterAddress })`. Before, `Wallet.sign` signed for any `Account`, so signing with the wrong wallet only failed when rippled rejected the transaction.
 
+* Remove support for the `XChainBridge` amendment, which xrpld removed ([XRPLF/rippled#8255](https://github.com/XRPLF/rippled/pull/8255)). It was never enabled on Mainnet, Testnet or Devnet. Removed: the `XChainAccountCreateCommit`, `XChainAddAccountCreateAttestation`, `XChainAddClaimAttestation`, `XChainClaim`, `XChainCommit`, `XChainCreateBridge`, `XChainCreateClaimID` and `XChainModifyBridge` transactions and `XChainModifyBridgeFlags`; the `Bridge`, `XChainOwnedClaimID` and `XChainOwnedCreateAccountClaimID` ledger entries; the `XChainBridge` type; `getXChainClaimID`; and the `bridge`, `xchain_owned_claim_id` and `xchain_owned_create_account_claim_id` options of `ledger_entry` and `account_objects`. Code that uses any of them no longer compiles, and an XChain transaction no longer encodes or decodes.
+
 ### Added
-* Add 19 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
+* Add 16 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
 
 ## 5.4.0 (2026-12-02)
 

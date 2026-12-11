@@ -4,6 +4,7 @@
 
 ### BREAKING CHANGES
 * Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+* Remove the `XChainBridge` type and the XChain transactions, ledger entries and fields from the definitions, which xrpld removed ([XRPLF/rippled#8255](https://github.com/XRPLF/rippled/pull/8255)). Encoding or decoding an XChain transaction now throws.
 
 ## 2.11.1 (2026-12-02)
 
