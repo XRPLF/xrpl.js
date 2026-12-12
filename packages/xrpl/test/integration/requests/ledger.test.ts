@@ -2,6 +2,7 @@ import { assert } from 'chai'
 
 import { LedgerRequest } from '../../../src'
 import { Ledger, LedgerV1 } from '../../../src/models/ledger'
+import type { RequestResponseMap } from '../../../src/models/methods'
 import serverUrl from '../serverUrl'
 import {
   setupClient,
@@ -107,9 +108,11 @@ describe('ledger', function () {
         type: 'response',
       }
 
-      const ledgerResponse = await testContext.client.request<LedgerRequest, 1>(
-        ledgerRequest,
-      )
+      const ledgerResponse = await testContext.client.request<
+        LedgerRequest,
+        RequestResponseMap<LedgerRequest, 1>,
+        1
+      >(ledgerRequest)
 
       assert.equal(ledgerResponse.type, expected.type)
 

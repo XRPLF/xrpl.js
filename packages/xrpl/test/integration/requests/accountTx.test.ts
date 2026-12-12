@@ -5,6 +5,7 @@ import {
   Payment,
   type TransactionMetadata,
 } from '../../../src'
+import type { RequestResponseMap } from '../../../src/models/methods'
 import serverUrl from '../serverUrl'
 import {
   setupClient,
@@ -124,9 +125,11 @@ describe('account_tx', function () {
         ledger_index: 'validated',
         api_version: 1,
       }
-      const response = await testContext.client.request<AccountTxRequest, 1>(
-        request,
-      )
+      const response = await testContext.client.request<
+        AccountTxRequest,
+        RequestResponseMap<AccountTxRequest, 1>,
+        1
+      >(request)
       const expected = {
         result: {
           account: testContext.wallet.classicAddress,

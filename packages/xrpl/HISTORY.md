@@ -5,6 +5,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 ## Unreleased
 
 ### BREAKING CHANGES
+* Move the custom response type to the second generic argument of `Client.request`; the API version is now third. Calls with no generic arguments or only a request type retain their inferred response. Migrate calls that explicitly provide an API version. ([#3658](https://github.com/XRPLF/xrpl.js/issues/3658))
 * `dropsToXrp()` now returns a `BigNumber` instead of a JavaScript `number`, and `Client.getXrpBalance()` returns `Promise<BigNumber>` instead of `Promise<number>`. A `number` cannot hold every drop above 2^33 XRP (about 8.6 billion XRP): `xrpToDrops(dropsToXrp('9999999999999999'))` returned `'9999999999999998'`, losing one drop on the round-trip. ([#3316](https://github.com/XRPLF/xrpl.js/issues/3316))
 
   Migration:

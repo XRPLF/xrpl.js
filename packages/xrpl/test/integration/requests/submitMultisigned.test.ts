@@ -11,6 +11,7 @@ import {
   SubmitMultisignedRequest,
   SubmitMultisignedV1Response,
 } from '../../../src'
+import type { RequestResponseMap } from '../../../src/models/methods'
 import { convertStringToHex } from '../../../src/utils'
 import { multisign } from '../../../src/Wallet/signer'
 import serverUrl from '../serverUrl'
@@ -154,7 +155,11 @@ describe('submit_multisigned', function () {
       const signed1 = signerWallet1.sign(accountSetTx, true)
       const signed2 = signerWallet2.sign(accountSetTx, true)
       const multisigned = multisign([signed1.tx_blob, signed2.tx_blob])
-      const submitResponse = await client.request<SubmitMultisignedRequest, 1>({
+      const submitResponse = await client.request<
+        SubmitMultisignedRequest,
+        RequestResponseMap<SubmitMultisignedRequest, 1>,
+        1
+      >({
         command: 'submit_multisigned',
         tx_json: decode(multisigned) as unknown as Transaction,
         api_version: 1,

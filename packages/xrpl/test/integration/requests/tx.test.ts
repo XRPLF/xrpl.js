@@ -8,6 +8,7 @@ import {
   TxResponse,
   TxV1Response,
 } from '../../../src'
+import type { RequestResponseMap } from '../../../src/models/methods'
 import { convertStringToHex } from '../../../src/utils'
 import serverUrl from '../serverUrl'
 import {
@@ -93,7 +94,11 @@ describe('tx', function () {
       )
 
       const hash = hashSignedTx(response.result.tx_blob)
-      const txV1Response = await testContext.client.request<TxRequest, 1>({
+      const txV1Response = await testContext.client.request<
+        TxRequest,
+        RequestResponseMap<TxRequest, 1>,
+        1
+      >({
         command: 'tx',
         transaction: hash,
         api_version: 1,

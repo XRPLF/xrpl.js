@@ -1,5 +1,34 @@
 # Migration Guide
 
+## Next major release: `Client.request` type arguments
+
+The generic order changes from `<Request, APIVersion, Response>` to
+`<Request, Response, APIVersion>`. A custom response type no longer requires
+supplying an API version. Calls without generics or with only a request type
+retain their default response inference.
+
+```ts
+// Before: custom response requires an API-version argument.
+client.request<MyRequest, 2, MyResponse>(request)
+// After:
+client.request<MyRequest, MyResponse>(request)
+
+// Before: explicitly selecting an API-v1 response type.
+client.request<AccountInfoRequest, 1>(v1Request)
+// After:
+client.request<AccountInfoRequest, AccountInfoV1Response, 1>(v1Request)
+```
+
+Keep `api_version: 1` in `v1Request`. Generic arguments do not select the
+API version sent over the connection. The custom response type is a caller
+assertion; it does not validate the server's response at runtime.
+
+Migrate every call with two or more explicit generic arguments, including
+wrappers: `<Request, 1>` now means a custom response type of `1`, and may
+compile with an unintended result type.
+
+The sections below describe the earlier xrpl.js 3.0 migration.
+
 In xrpl.js 3.0, we've made significant improvements that result in a 60% reduction in bundle size for browser applications. We've also eliminated the need for polyfills with minimal disruption to existing code. This was achieved by replacing node-specific dependencies with ones that are compatible with browsers.
 
 The two main changes you'll notice are:

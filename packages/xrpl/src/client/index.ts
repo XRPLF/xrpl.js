@@ -355,8 +355,8 @@ class Client extends EventEmitter<EventTypes> {
    */
   public async request<
     R extends Request,
-    V extends APIVersion = typeof DEFAULT_API_VERSION,
-    T = RequestResponseMap<R, V>,
+    T = RequestResponseMap<R>,
+    _V extends APIVersion = typeof DEFAULT_API_VERSION,
   >(req: R): Promise<T> {
     const request = {
       ...req,
