@@ -17,6 +17,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 ### Added
 * Add 19 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
 
+### Fixed
+* Validate AMM deposit and withdrawal mode flags and field combinations before submission, and add the optional AMM deposit trading fee.
+
 ## 5.4.0 (2026-12-02)
 
 ### Changed

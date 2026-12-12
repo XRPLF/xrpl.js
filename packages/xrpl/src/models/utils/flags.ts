@@ -12,7 +12,9 @@ import {
 } from '../ledger/MPTokenIssuance'
 import { AccountSetTfFlags } from '../transactions/accountSet'
 import { AMMClawbackFlags } from '../transactions/AMMClawback'
+// eslint-disable-next-line import/no-cycle -- validator uses shared flag conversion, like MPTokenIssuanceSet
 import { AMMDepositFlags } from '../transactions/AMMDeposit'
+// eslint-disable-next-line import/no-cycle -- validator uses shared flag conversion, like MPTokenIssuanceSet
 import { AMMWithdrawFlags } from '../transactions/AMMWithdraw'
 import { BatchFlags } from '../transactions/batch'
 import { GlobalFlags } from '../transactions/common'
@@ -119,8 +121,13 @@ export function parseMPTokenIssuanceImmutableFlags(
 const txToFlag = {
   AccountSet: AccountSetTfFlags,
   AMMClawback: AMMClawbackFlags,
-  AMMDeposit: AMMDepositFlags,
-  AMMWithdraw: AMMWithdrawFlags,
+  // AMM validators also import this module; read their enums after initialization.
+  get AMMDeposit(): typeof AMMDepositFlags {
+    return AMMDepositFlags
+  },
+  get AMMWithdraw(): typeof AMMWithdrawFlags {
+    return AMMWithdrawFlags
+  },
   Batch: BatchFlags,
   LoanManage: LoanManageFlags,
   LoanPay: LoanPayFlags,
