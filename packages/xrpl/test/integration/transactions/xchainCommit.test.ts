@@ -13,7 +13,8 @@ import { generateFundedWallet, getXRPBalance, testTransaction } from '../utils'
 // how long before each test case times out
 const TIMEOUT = 20000
 
-describe('XChainCommit', function () {
+// XChainBridge was removed from xrpld (XRPLF/rippled#8255).
+xdescribe('XChainCommit', function () {
   let testContext: XrplIntegrationTestContext
 
   beforeEach(async () => {
