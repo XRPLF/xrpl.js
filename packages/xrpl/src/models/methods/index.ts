@@ -5,7 +5,6 @@ import type { APIVersion, DEFAULT_API_VERSION } from '../common'
 import type {
   AccountRoot,
   AMM,
-  Bridge,
   Check,
   Credential,
   Delegate,
@@ -20,8 +19,6 @@ import type {
   PayChannel,
   RippleState,
   Ticket,
-  XChainOwnedClaimID,
-  XChainOwnedCreateAccountClaimID,
 } from '../ledger'
 
 import {
@@ -142,7 +139,6 @@ import {
   LedgerEntryResponse,
   LedgerEntryAccountRootRequest,
   LedgerEntryAMMRequest,
-  LedgerEntryBridgeRequest,
   LedgerEntryCheckRequest,
   LedgerEntryCredentialRequest,
   LedgerEntryDelegateRequest,
@@ -157,8 +153,6 @@ import {
   LedgerEntryPayChannelRequest,
   LedgerEntryRippleStateRequest,
   LedgerEntryTicketRequest,
-  LedgerEntryXChainOwnedClaimIDRequest,
-  LedgerEntryXChainOwnedCreateAccountClaimIDRequest,
 } from './ledgerEntry'
 import { ManifestRequest, ManifestResponse } from './manifest'
 import { NFTBuyOffersRequest, NFTBuyOffersResponse } from './nftBuyOffers'
@@ -273,7 +267,6 @@ type Request =
   | LedgerEntryJsonRequest
   | LedgerEntryAccountRootRequest
   | LedgerEntryAMMRequest
-  | LedgerEntryBridgeRequest
   | LedgerEntryCheckRequest
   | LedgerEntryCredentialRequest
   | LedgerEntryDelegateRequest
@@ -288,8 +281,6 @@ type Request =
   | LedgerEntryPayChannelRequest
   | LedgerEntryRippleStateRequest
   | LedgerEntryTicketRequest
-  | LedgerEntryXChainOwnedClaimIDRequest
-  | LedgerEntryXChainOwnedCreateAccountClaimIDRequest
   | LedgerEntryRequest
   // transaction methods
   | SimulateRequest
@@ -500,8 +491,6 @@ export type RequestResponseMap<
   ? LedgerEntryLookupResponse<T, AccountRoot>
   : T extends LedgerEntryAMMRequest
   ? LedgerEntryLookupResponse<T, AMM>
-  : T extends LedgerEntryBridgeRequest
-  ? LedgerEntryLookupResponse<T, Bridge>
   : T extends LedgerEntryCheckRequest
   ? LedgerEntryLookupResponse<T, Check>
   : T extends LedgerEntryCredentialRequest
@@ -530,10 +519,6 @@ export type RequestResponseMap<
   ? LedgerEntryLookupResponse<T, RippleState>
   : T extends LedgerEntryTicketRequest
   ? LedgerEntryLookupResponse<T, Ticket>
-  : T extends LedgerEntryXChainOwnedClaimIDRequest
-  ? LedgerEntryLookupResponse<T, XChainOwnedClaimID>
-  : T extends LedgerEntryXChainOwnedCreateAccountClaimIDRequest
-  ? LedgerEntryLookupResponse<T, XChainOwnedCreateAccountClaimID>
   : T extends LedgerEntryJsonRequest
   ? LedgerEntryJsonResponse
   : T extends LedgerEntryRequest
@@ -699,7 +684,6 @@ export {
   LedgerEntryResponse,
   LedgerEntryAccountRootRequest,
   LedgerEntryAMMRequest,
-  LedgerEntryBridgeRequest,
   LedgerEntryCheckRequest,
   LedgerEntryCredentialRequest,
   LedgerEntryDelegateRequest,
@@ -714,8 +698,6 @@ export {
   LedgerEntryPayChannelRequest,
   LedgerEntryRippleStateRequest,
   LedgerEntryTicketRequest,
-  LedgerEntryXChainOwnedClaimIDRequest,
-  LedgerEntryXChainOwnedCreateAccountClaimIDRequest,
   // transaction methods with types
   SimulateRequest,
   SimulateResponse,
