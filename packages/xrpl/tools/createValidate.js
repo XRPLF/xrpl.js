@@ -71,7 +71,7 @@ function getValidationLine(validationFns) {
     }
   }
   // Example:
-  // `validateRequiredFields(tx, 'XChainAccountCreateCount',
+  // `validateRequiredFields(tx, 'OwnerNode',
   //    (inp) => isNumber(inp) || isString(inp)))`
   return `(inp) => ${validationFns.join(' || ')}`
 }
