@@ -1,9 +1,8 @@
 import { encode, decode } from '../src'
 import { BinaryParser } from '../src/serdes/binary-parser'
-import { coreTypes } from '../src/types'
+import { STArray } from '../src/types/st-array'
+import { STObject } from '../src/types/st-object'
 import { hexToBytes } from '@xrplf/isomorphic/utils'
-
-const { STObject, STArray } = coreTypes
 
 const tx_json = {
   Account: 'r9LqNeG6qHxjeUocjvVki2XR35weJ9mZgQ',
@@ -80,6 +79,27 @@ describe('decode rejects structurally invalid blobs', function () {
       new Error('Array contains a field that is not an object: DestinationTag'),
     )
   })
+
+  it('throws on an array that ends before its end marker', function () {
+    expect(() => decode(`${blob}F9EA7D02AABBE1`)).toThrow(
+      new Error('Missing end-of-array marker.'),
+    )
+    expect(() => decode(`${blob}F9`)).toThrow(
+      new Error('Missing end-of-array marker.'),
+    )
+  })
+
+  it('throws on a nested object that ends before its end marker', function () {
+    expect(() => decode(`${blob}EA7D02AABB`)).toThrow(
+      new Error('Missing end-of-object marker.'),
+    )
+    expect(() => decode(`${blob}F9EA7D02AABB`)).toThrow(
+      new Error('Missing end-of-object marker.'),
+    )
+    expect(() => decode(`${blob}EAEA7D02AABBE1`)).toThrow(
+      new Error('Missing end-of-object marker.'),
+    )
+  })
 })
 
 describe('STObject and STArray check what they read', function () {
@@ -108,6 +128,32 @@ describe('STObject and STArray check what they read', function () {
     const object = new STObject(hexToBytes('2400000001F1'))
     expect(() => object.toJSON()).toThrow(
       new Error('Encountered an array end marker inside an object.'),
+    )
+  })
+
+  it('STObject.fromParser reads to the end of the parser without an end marker', function () {
+    const parser = new BinaryParser('2400000001')
+    expect(STObject.fromParser(parser).toJSON()).toEqual({ Sequence: 1 })
+  })
+
+  it('STObject.fromNestedParser throws without an end marker', function () {
+    const parser = new BinaryParser('2400000001')
+    expect(() => STObject.fromNestedParser(parser)).toThrow(
+      new Error('Missing end-of-object marker.'),
+    )
+  })
+
+  it('STArray.fromParser throws without an end marker', function () {
+    const parser = new BinaryParser('EA7D02AABBE1')
+    expect(() => STArray.fromParser(parser)).toThrow(
+      new Error('Missing end-of-array marker.'),
+    )
+  })
+
+  it('STArray.fromParser throws on an element without an end marker', function () {
+    const parser = new BinaryParser('EA7D02AABB')
+    expect(() => STArray.fromParser(parser)).toThrow(
+      new Error('Missing end-of-object marker.'),
     )
   })
 

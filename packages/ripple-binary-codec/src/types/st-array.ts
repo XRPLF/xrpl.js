@@ -58,19 +58,25 @@ class STArray extends SerializedType {
    */
   static fromParser(parser: BinaryParser): STArray {
     const bytes: Array<Uint8Array> = []
+    let reachedEnd = false
 
     while (!parser.end()) {
       const field = parser.readField()
       if (field.name === ARRAY_END_MARKER_NAME) {
+        reachedEnd = true
         break
       }
       checkArrayElement(field)
 
       bytes.push(
         field.header,
-        parser.readFieldValue(field).toBytes(),
+        STObject.fromNestedParser(parser).toBytes(),
         OBJECT_END_MARKER,
       )
+    }
+
+    if (!reachedEnd) {
+      throw new Error('Missing end-of-array marker.')
     }
 
     bytes.push(ARRAY_END_MARKER)

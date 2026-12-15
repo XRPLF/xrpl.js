@@ -7,7 +7,7 @@
 * Remove the `XChainBridge` type and the XChain transactions, ledger entries and fields from the definitions, which xrpld removed ([XRPLF/rippled#8255](https://github.com/XRPLF/rippled/pull/8255)). Encoding or decoding an XChain transaction now throws. A private network that enabled XChainBridge on xrpld 3.5.0 or older should stay on `ripple-binary-codec` 2.x.
 
 ### Fixed
-* `decode()` now throws on a blob that rippled rejects: an object end marker at the top level or bytes after it, a field that appears twice in the same object, an array end marker inside an object, or an array element that is not an object.
+* `decode()` now throws on a blob that rippled rejects: an object end marker at the top level or bytes after it, a field that appears twice in the same object, an array end marker inside an object, an array element that is not an object, or an array or nested object that ends before its end marker.
 
 ## 2.11.1 (2026-12-02)
 

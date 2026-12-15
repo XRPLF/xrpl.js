@@ -83,7 +83,7 @@ class STObject extends SerializedType {
    * @returns A STObject object
    */
   static fromParser(parser: BinaryParser): STObject {
-    return STObject.readObject(parser, false)
+    return STObject.readObject(parser)
   }
 
   /**
@@ -94,32 +94,55 @@ class STObject extends SerializedType {
    * @returns A STObject object
    */
   static fromTopLevelParser(parser: BinaryParser): STObject {
-    return STObject.readObject(parser, true)
+    return STObject.readObject(parser, 'top')
   }
 
-  private static readObject(parser: BinaryParser, topLevel: boolean): STObject {
+  /**
+   * Construct a STObject nested in another object or array, which must end
+   * with an object end marker
+   *
+   * @param parser BinaryParser to read STObject from
+   * @returns A STObject object
+   */
+  static fromNestedParser(parser: BinaryParser): STObject {
+    return STObject.readObject(parser, 'nested')
+  }
+
+  private static readObject(
+    parser: BinaryParser,
+    level: 'any' | 'top' | 'nested' = 'any',
+  ): STObject {
     const list: BytesList = new BytesList()
     const bytes: BinarySerializer = new BinarySerializer(list)
     const seen = new Set<string>()
+    let reachedEnd = false
 
     while (!parser.end()) {
       const field = parser.readField()
       if (field.name === OBJECT_END_MARKER) {
-        if (topLevel) {
+        if (level === 'top') {
           throw new Error(
             'Encountered an object end marker at the top level of an object.',
           )
         }
+        reachedEnd = true
         break
       }
       checkObjectField(field, seen)
 
-      const associatedValue = parser.readFieldValue(field)
+      const associatedValue =
+        field.type.name === ST_OBJECT
+          ? STObject.fromNestedParser(parser)
+          : parser.readFieldValue(field)
 
       bytes.writeFieldAndValue(field, associatedValue)
       if (field.type.name === ST_OBJECT) {
         bytes.put(OBJECT_END_MARKER_BYTE)
       }
+    }
+
+    if (level === 'nested' && !reachedEnd) {
+      throw new Error('Missing end-of-object marker.')
     }
 
     return new STObject(list.toBytes())
