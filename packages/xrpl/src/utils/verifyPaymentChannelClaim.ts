@@ -1,7 +1,7 @@
 import { encodeForSigningClaim } from 'ripple-binary-codec'
 import { verify } from 'ripple-keypairs'
 
-import { xrpToDrops } from './xrpConversion'
+import { claimXrpToDrops } from './xrpConversion'
 
 /**
  * Verify the signature of a payment channel claim.
@@ -11,6 +11,7 @@ import { xrpToDrops } from './xrpConversion'
  * @param signature - Signature produced from signing paymentChannelClaim.
  * @param publicKey - Public key that signed the paymentChannelClaim.
  * @returns True if the channel is valid.
+ * @throws ValidationError if the amount is not a valid XRP amount.
  * @category Utilities
  */
 // eslint-disable-next-line max-params -- Needs 4 params
@@ -22,7 +23,7 @@ function verifyPaymentChannelClaim(
 ): boolean {
   const signingData = encodeForSigningClaim({
     channel,
-    amount: xrpToDrops(xrpAmount),
+    amount: claimXrpToDrops(xrpAmount),
   })
   return verify(signingData, signature, publicKey)
 }

@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### BREAKING CHANGES
+- Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+
+## 3.1.0 (2026-09-11)
+
+### BREAKING CHANGES
+- `generateSeed` now requires `options.entropy` to be a `Uint8Array` of exactly 16 bytes and throws otherwise. Other lengths and types are no longer accepted.
+
+## 3.0.0 (2026-06-05)
+
+### BREAKING CHANGES
 - Update the default signing algorithm in `ripple-keypairs` package's `generateSeed` function to `ed25519`. This brings compatibility with the `Wallet`-related methods in the `xrpl` package. Users can retrieve the cryptographic material used in the prior versions of the package by explicitly specifying `ecdsa-secp256k1` in the `ripple-keypairs` package's `generateSeed` function parameter.
 
 ### Added

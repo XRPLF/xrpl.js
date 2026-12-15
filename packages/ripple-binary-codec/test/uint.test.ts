@@ -194,6 +194,22 @@ it('UInt64 is parsed as base 10 for MPT amounts', () => {
   const decodedToken = decode(mptokenEntryBinary)
   expect(typeof decodedToken.MPTAmount).toBe('string')
   expect(decodedToken.MPTAmount).toBe('100')
+
+  // ConfidentialOutstandingAmount (XLS-0096) is a base-10 UInt64 like the other MPT
+  // amounts: a decimal value must survive an encode -> decode round-trip. Without the
+  // base-10 mapping it is mis-read as hex (this 19-digit value would even fail to
+  // encode, as hex tops out at 16 chars).
+  const confidentialIssuance = {
+    ...mptIssuanceEntryJson,
+    ConfidentialOutstandingAmount: '1234567890123456789',
+  }
+  const decodedConfidential = decode(encode(confidentialIssuance))
+  expect(typeof decodedConfidential.ConfidentialOutstandingAmount).toBe(
+    'string',
+  )
+  expect(decodedConfidential.ConfidentialOutstandingAmount).toBe(
+    '1234567890123456789',
+  )
 })
 
 describe('UInt decimal validation', () => {
@@ -299,5 +315,48 @@ describe('UInt decimal validation', () => {
       expect(() => UInt64.from(1000000)).not.toThrow()
       expect(() => UInt64.from(BigInt('9223372036854775807'))).not.toThrow()
     })
+  })
+})
+
+describe('UInt64 range validation', () => {
+  it('accepts the minimum and maximum 64-bit values', () => {
+    expect(UInt64.from(BigInt(0)).toJSON()).toBe('0000000000000000')
+    expect(UInt64.from(BigInt('18446744073709551615')).toJSON()).toBe(
+      'FFFFFFFFFFFFFFFF',
+    )
+    expect(UInt64.from(BigInt('4294967296')).toJSON()).toBe('0000000100000000')
+  })
+
+  it('throws on a negative number', () => {
+    expect(() => UInt64.from(-1)).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws on a negative bigint', () => {
+    expect(() => UInt64.from(BigInt(-1))).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws on a bigint larger than 64 bits', () => {
+    expect(() => UInt64.from(BigInt('18446744073709551616'))).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+    expect(() => UInt64.from(BigInt('18446744073709551621'))).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws on a number larger than 64 bits', () => {
+    expect(() => UInt64.from(2 ** 64)).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
+  })
+
+  it('throws when encoding an out of range UInt64 field', () => {
+    expect(() => encode({ ...json, HighNode: 2 ** 64 })).toThrow(
+      new Error('value must be an unsigned 64-bit integer'),
+    )
   })
 })

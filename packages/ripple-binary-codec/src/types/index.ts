@@ -11,13 +11,13 @@ import { Issue } from './issue'
 import { STNumber } from './st-number'
 import { PathSet } from './path-set'
 import { STArray } from './st-array'
+import { SignedAmount } from './signed-amount'
 import { STObject } from './st-object'
 import { UInt16 } from './uint-16'
 import { UInt32 } from './uint-32'
 import { UInt64 } from './uint-64'
 import { UInt8 } from './uint-8'
 import { Vector256 } from './vector-256'
-import { XChainBridge } from './xchain-bridge'
 import { type SerializedType } from './serialized-type'
 import { DEFAULT_DEFINITIONS } from '../enums'
 
@@ -34,6 +34,7 @@ const coreTypes: Record<string, typeof SerializedType> = {
   Issue,
   Number: STNumber,
   PathSet,
+  SignedAmount,
   STArray,
   STObject,
   UInt8,
@@ -41,7 +42,6 @@ const coreTypes: Record<string, typeof SerializedType> = {
   UInt32,
   UInt64,
   Vector256,
-  XChainBridge,
 }
 
 // Ensures that the DEFAULT_DEFINITIONS object connects these types to fields for serializing/deserializing
@@ -61,6 +61,7 @@ export {
   Hash256,
   Int32,
   PathSet,
+  SignedAmount,
   STArray,
   STObject,
   UInt8,

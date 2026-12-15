@@ -23,6 +23,26 @@ import {
   isIssuedCurrencyAmount,
   validateBaseTransaction,
 } from './common'
+import {
+  ConfidentialMPTClawback,
+  validateConfidentialMPTClawback,
+} from './ConfidentialMPTClawback'
+import {
+  ConfidentialMPTConvert,
+  validateConfidentialMPTConvert,
+} from './ConfidentialMPTConvert'
+import {
+  ConfidentialMPTConvertBack,
+  validateConfidentialMPTConvertBack,
+} from './ConfidentialMPTConvertBack'
+import {
+  ConfidentialMPTMergeInbox,
+  validateConfidentialMPTMergeInbox,
+} from './ConfidentialMPTMergeInbox'
+import {
+  ConfidentialMPTSend,
+  validateConfidentialMPTSend,
+} from './ConfidentialMPTSend'
 import { CredentialAccept, validateCredentialAccept } from './CredentialAccept'
 import { CredentialCreate, validateCredentialCreate } from './CredentialCreate'
 import { CredentialDelete, validateCredentialDelete } from './CredentialDelete'
@@ -109,6 +129,11 @@ import {
 import { SetFee } from './setFee'
 import { SetRegularKey, validateSetRegularKey } from './setRegularKey'
 import { SignerListSet, validateSignerListSet } from './signerListSet'
+import { SponsorshipSet, validateSponsorshipSet } from './sponsorshipSet'
+import {
+  SponsorshipTransfer,
+  validateSponsorshipTransfer,
+} from './sponsorshipTransfer'
 import { TicketCreate, validateTicketCreate } from './ticketCreate'
 import { TrustSet, validateTrustSet } from './trustSet'
 import { UNLModify } from './UNLModify'
@@ -118,32 +143,6 @@ import { VaultDelete, validateVaultDelete } from './vaultDelete'
 import { VaultDeposit, validateVaultDeposit } from './vaultDeposit'
 import { VaultSet, validateVaultSet } from './vaultSet'
 import { VaultWithdraw, validateVaultWithdraw } from './vaultWithdraw'
-import {
-  XChainAccountCreateCommit,
-  validateXChainAccountCreateCommit,
-} from './XChainAccountCreateCommit'
-import {
-  XChainAddAccountCreateAttestation,
-  validateXChainAddAccountCreateAttestation,
-} from './XChainAddAccountCreateAttestation'
-import {
-  XChainAddClaimAttestation,
-  validateXChainAddClaimAttestation,
-} from './XChainAddClaimAttestation'
-import { XChainClaim, validateXChainClaim } from './XChainClaim'
-import { XChainCommit, validateXChainCommit } from './XChainCommit'
-import {
-  XChainCreateBridge,
-  validateXChainCreateBridge,
-} from './XChainCreateBridge'
-import {
-  XChainCreateClaimID,
-  validateXChainCreateClaimID,
-} from './XChainCreateClaimID'
-import {
-  XChainModifyBridge,
-  validateXChainModifyBridge,
-} from './XChainModifyBridge'
 
 /**
  * Transactions that can be submitted by clients
@@ -165,6 +164,11 @@ export type SubmittableTransaction =
   | CheckCash
   | CheckCreate
   | Clawback
+  | ConfidentialMPTClawback
+  | ConfidentialMPTConvert
+  | ConfidentialMPTConvertBack
+  | ConfidentialMPTMergeInbox
+  | ConfidentialMPTSend
   | CredentialAccept
   | CredentialCreate
   | CredentialDelete
@@ -206,6 +210,8 @@ export type SubmittableTransaction =
   | PermissionedDomainDelete
   | SetRegularKey
   | SignerListSet
+  | SponsorshipSet
+  | SponsorshipTransfer
   | TicketCreate
   | TrustSet
   | VaultClawback
@@ -214,14 +220,6 @@ export type SubmittableTransaction =
   | VaultDeposit
   | VaultSet
   | VaultWithdraw
-  | XChainAccountCreateCommit
-  | XChainAddAccountCreateAttestation
-  | XChainAddClaimAttestation
-  | XChainClaim
-  | XChainCommit
-  | XChainCreateBridge
-  | XChainCreateClaimID
-  | XChainModifyBridge
 
 /**
  * Transactions that can only be created by validators.
@@ -344,6 +342,26 @@ export function validate(transaction: Record<string, unknown>): void {
 
     case 'Clawback':
       validateClawback(tx)
+      break
+
+    case 'ConfidentialMPTClawback':
+      validateConfidentialMPTClawback(tx)
+      break
+
+    case 'ConfidentialMPTConvert':
+      validateConfidentialMPTConvert(tx)
+      break
+
+    case 'ConfidentialMPTConvertBack':
+      validateConfidentialMPTConvertBack(tx)
+      break
+
+    case 'ConfidentialMPTMergeInbox':
+      validateConfidentialMPTMergeInbox(tx)
+      break
+
+    case 'ConfidentialMPTSend':
+      validateConfidentialMPTSend(tx)
       break
 
     case 'CredentialAccept':
@@ -510,6 +528,14 @@ export function validate(transaction: Record<string, unknown>): void {
       validateSignerListSet(tx)
       break
 
+    case 'SponsorshipSet':
+      validateSponsorshipSet(tx)
+      break
+
+    case 'SponsorshipTransfer':
+      validateSponsorshipTransfer(tx)
+      break
+
     case 'TicketCreate':
       validateTicketCreate(tx)
       break
@@ -540,38 +566,6 @@ export function validate(transaction: Record<string, unknown>): void {
 
     case 'VaultWithdraw':
       validateVaultWithdraw(tx)
-      break
-
-    case 'XChainAccountCreateCommit':
-      validateXChainAccountCreateCommit(tx)
-      break
-
-    case 'XChainAddAccountCreateAttestation':
-      validateXChainAddAccountCreateAttestation(tx)
-      break
-
-    case 'XChainAddClaimAttestation':
-      validateXChainAddClaimAttestation(tx)
-      break
-
-    case 'XChainClaim':
-      validateXChainClaim(tx)
-      break
-
-    case 'XChainCommit':
-      validateXChainCommit(tx)
-      break
-
-    case 'XChainCreateBridge':
-      validateXChainCreateBridge(tx)
-      break
-
-    case 'XChainCreateClaimID':
-      validateXChainCreateClaimID(tx)
-      break
-
-    case 'XChainModifyBridge':
-      validateXChainModifyBridge(tx)
       break
 
     default:

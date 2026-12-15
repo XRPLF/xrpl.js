@@ -1,4 +1,3 @@
-import { Currency, XChainBridge } from '../common'
 import { LedgerEntry } from '../ledger'
 
 import { BaseRequest, BaseResponse, LookupByLedgerRequest } from './baseMethod'
@@ -200,34 +199,88 @@ export interface LedgerEntryRequest extends BaseRequest, LookupByLedgerRequest {
    */
   nft_page?: string
 
-  bridge_account?: string
-
-  bridge?: XChainBridge
-
-  xchain_owned_claim_id?:
-    | {
-        locking_chain_door: string
-        locking_chain_issue: Currency
-        issuing_chain_door: string
-        issuing_chain_issue: Currency
-        xchain_owned_claim_id: string | number
-      }
-    | string
-
-  xchain_owned_create_account_claim_id?:
-    | {
-        locking_chain_door: string
-        locking_chain_issue: Currency
-        issuing_chain_door: string
-        issuing_chain_issue: Currency
-        xchain_owned_create_account_claim_id: string | number
-      }
-    | string
-
   delegate?: {
     account: string
     authorize: string
   }
+
+  /**
+   * Retrieve a Sponsorship object from the ledger.
+   * If a string, must be the object ID of the Sponsorship, as hexadecimal.
+   * If an object, requires sponsor and sponsee sub-fields.
+   */
+  sponsorship?:
+    | {
+        /** The account that is the sponsor (Owner of the Sponsorship object). */
+        sponsor: string
+        /** The account that is being sponsored (Sponsee). */
+        sponsee: string
+      }
+    | string
+}
+
+export interface LedgerEntryAccountRootRequest extends LedgerEntryRequest {
+  account_root: Required<LedgerEntryRequest>['account_root']
+}
+
+export interface LedgerEntryAMMRequest extends LedgerEntryRequest {
+  amm: Required<LedgerEntryRequest>['amm']
+}
+
+export interface LedgerEntryCheckRequest extends LedgerEntryRequest {
+  check: Required<LedgerEntryRequest>['check']
+}
+
+export interface LedgerEntryCredentialRequest extends LedgerEntryRequest {
+  credential: Required<LedgerEntryRequest>['credential']
+}
+
+export interface LedgerEntryDelegateRequest extends LedgerEntryRequest {
+  delegate: Required<LedgerEntryRequest>['delegate']
+}
+
+export interface LedgerEntryDepositPreauthRequest extends LedgerEntryRequest {
+  deposit_preauth: Required<LedgerEntryRequest>['deposit_preauth']
+}
+
+export interface LedgerEntryDIDRequest extends LedgerEntryRequest {
+  did: Required<LedgerEntryRequest>['did']
+}
+
+export interface LedgerEntryDirectoryRequest extends LedgerEntryRequest {
+  directory: Required<LedgerEntryRequest>['directory']
+}
+
+export interface LedgerEntryEscrowRequest extends LedgerEntryRequest {
+  escrow: Required<LedgerEntryRequest>['escrow']
+}
+
+export interface LedgerEntryMPTokenIssuanceRequest extends LedgerEntryRequest {
+  mpt_issuance: Required<LedgerEntryRequest>['mpt_issuance']
+}
+
+export interface LedgerEntryMPTokenRequest extends LedgerEntryRequest {
+  mptoken: Required<LedgerEntryRequest>['mptoken']
+}
+
+export interface LedgerEntryNFTokenPageRequest extends LedgerEntryRequest {
+  nft_page: Required<LedgerEntryRequest>['nft_page']
+}
+
+export interface LedgerEntryOfferRequest extends LedgerEntryRequest {
+  offer: Required<LedgerEntryRequest>['offer']
+}
+
+export interface LedgerEntryPayChannelRequest extends LedgerEntryRequest {
+  payment_channel: Required<LedgerEntryRequest>['payment_channel']
+}
+
+export interface LedgerEntryRippleStateRequest extends LedgerEntryRequest {
+  ripple_state: Required<LedgerEntryRequest>['ripple_state']
+}
+
+export interface LedgerEntryTicketRequest extends LedgerEntryRequest {
+  ticket: Required<LedgerEntryRequest>['ticket']
 }
 
 export type LedgerEntryBinaryRequest = LedgerEntryRequest & {

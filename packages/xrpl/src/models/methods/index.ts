@@ -2,6 +2,24 @@
 /* eslint-disable max-lines -- There is a lot to export */
 /* eslint-disable prettier/prettier -- Required here to keep formatting in line */
 import type { APIVersion, DEFAULT_API_VERSION } from '../common'
+import type {
+  AccountRoot,
+  AMM,
+  Check,
+  Credential,
+  Delegate,
+  DepositPreauth,
+  DID,
+  DirectoryNode,
+  Escrow,
+  MPToken,
+  MPTokenIssuance,
+  NFTokenPage,
+  Offer,
+  PayChannel,
+  RippleState,
+  Ticket,
+} from '../ledger'
 
 import {
   AccountChannelsRequest,
@@ -42,6 +60,10 @@ import {
   AccountOffersRequest,
   AccountOffersResponse,
 } from './accountOffers'
+import {
+  AccountSponsoringRequest,
+  AccountSponsoringResponse,
+} from './accountSponsoring'
 import {
   AccountTxRequest,
   AccountTxResponse,
@@ -115,6 +137,22 @@ import {
   LedgerEntryBinaryResponse,
   LedgerEntryJsonResponse,
   LedgerEntryResponse,
+  LedgerEntryAccountRootRequest,
+  LedgerEntryAMMRequest,
+  LedgerEntryCheckRequest,
+  LedgerEntryCredentialRequest,
+  LedgerEntryDelegateRequest,
+  LedgerEntryDepositPreauthRequest,
+  LedgerEntryDIDRequest,
+  LedgerEntryDirectoryRequest,
+  LedgerEntryEscrowRequest,
+  LedgerEntryMPTokenIssuanceRequest,
+  LedgerEntryMPTokenRequest,
+  LedgerEntryNFTokenPageRequest,
+  LedgerEntryOfferRequest,
+  LedgerEntryPayChannelRequest,
+  LedgerEntryRippleStateRequest,
+  LedgerEntryTicketRequest,
 } from './ledgerEntry'
 import { ManifestRequest, ManifestResponse } from './manifest'
 import { NFTBuyOffersRequest, NFTBuyOffersResponse } from './nftBuyOffers'
@@ -198,6 +236,12 @@ import {
   UnsubscribeResponse,
 } from './unsubscribe'
 import { VaultInfoRequest, VaultInfoResponse } from './vaultInfo'
+
+type LedgerEntryLookupResponse<T, EntryType> =
+  T extends LedgerEntryJsonRequest
+    ? LedgerEntryJsonResponse<EntryType>
+    : LedgerEntryResponse<EntryType>
+
 /**
  * @category Requests
  */
@@ -210,6 +254,7 @@ type Request =
   | AccountNFTsRequest
   | AccountObjectsRequest
   | AccountOffersRequest
+  | AccountSponsoringRequest
   | AccountTxRequest
   | GatewayBalancesRequest
   | NoRippleCheckRequest
@@ -218,6 +263,24 @@ type Request =
   | LedgerClosedRequest
   | LedgerCurrentRequest
   | LedgerDataRequest
+  | LedgerEntryBinaryRequest
+  | LedgerEntryJsonRequest
+  | LedgerEntryAccountRootRequest
+  | LedgerEntryAMMRequest
+  | LedgerEntryCheckRequest
+  | LedgerEntryCredentialRequest
+  | LedgerEntryDelegateRequest
+  | LedgerEntryDepositPreauthRequest
+  | LedgerEntryDIDRequest
+  | LedgerEntryDirectoryRequest
+  | LedgerEntryEscrowRequest
+  | LedgerEntryMPTokenIssuanceRequest
+  | LedgerEntryMPTokenRequest
+  | LedgerEntryNFTokenPageRequest
+  | LedgerEntryOfferRequest
+  | LedgerEntryPayChannelRequest
+  | LedgerEntryRippleStateRequest
+  | LedgerEntryTicketRequest
   | LedgerEntryRequest
   // transaction methods
   | SimulateRequest
@@ -271,6 +334,7 @@ type Response<Version extends APIVersion = typeof DEFAULT_API_VERSION> =
   | AccountNFTsResponse
   | AccountObjectsResponse
   | AccountOffersResponse
+  | AccountSponsoringResponse
   | AccountTxVersionResponseMap<Version>
   | GatewayBalancesResponse
   | NoRippleCheckResponse
@@ -337,6 +401,8 @@ export type RequestResponseMap<
   ? AccountObjectsResponse
   : T extends AccountOffersRequest
   ? AccountOffersResponse
+  : T extends AccountSponsoringRequest
+  ? AccountSponsoringResponse
   : T extends AccountTxRequest
   ? AccountTxVersionResponseMap<Version>
   : T extends AMMInfoRequest
@@ -421,6 +487,38 @@ export type RequestResponseMap<
   ? LedgerDataResponse
   : T extends LedgerEntryBinaryRequest
   ? LedgerEntryBinaryResponse
+  : T extends LedgerEntryAccountRootRequest
+  ? LedgerEntryLookupResponse<T, AccountRoot>
+  : T extends LedgerEntryAMMRequest
+  ? LedgerEntryLookupResponse<T, AMM>
+  : T extends LedgerEntryCheckRequest
+  ? LedgerEntryLookupResponse<T, Check>
+  : T extends LedgerEntryCredentialRequest
+  ? LedgerEntryLookupResponse<T, Credential>
+  : T extends LedgerEntryDelegateRequest
+  ? LedgerEntryLookupResponse<T, Delegate>
+  : T extends LedgerEntryDepositPreauthRequest
+  ? LedgerEntryLookupResponse<T, DepositPreauth>
+  : T extends LedgerEntryDIDRequest
+  ? LedgerEntryLookupResponse<T, DID>
+  : T extends LedgerEntryDirectoryRequest
+  ? LedgerEntryLookupResponse<T, DirectoryNode>
+  : T extends LedgerEntryEscrowRequest
+  ? LedgerEntryLookupResponse<T, Escrow>
+  : T extends LedgerEntryMPTokenIssuanceRequest
+  ? LedgerEntryLookupResponse<T, MPTokenIssuance>
+  : T extends LedgerEntryMPTokenRequest
+  ? LedgerEntryLookupResponse<T, MPToken>
+  : T extends LedgerEntryNFTokenPageRequest
+  ? LedgerEntryLookupResponse<T, NFTokenPage>
+  : T extends LedgerEntryOfferRequest
+  ? LedgerEntryLookupResponse<T, Offer>
+  : T extends LedgerEntryPayChannelRequest
+  ? LedgerEntryLookupResponse<T, PayChannel>
+  : T extends LedgerEntryRippleStateRequest
+  ? LedgerEntryLookupResponse<T, RippleState>
+  : T extends LedgerEntryTicketRequest
+  ? LedgerEntryLookupResponse<T, Ticket>
   : T extends LedgerEntryJsonRequest
   ? LedgerEntryJsonResponse
   : T extends LedgerEntryRequest
@@ -551,6 +649,8 @@ export {
   AccountOffer,
   AccountOffersRequest,
   AccountOffersResponse,
+  AccountSponsoringRequest,
+  AccountSponsoringResponse,
   AccountTxRequest,
   AccountTxResponse,
   AccountTxV1Response,
@@ -584,6 +684,22 @@ export {
   LedgerEntryBinaryResponse,
   LedgerEntryJsonResponse,
   LedgerEntryResponse,
+  LedgerEntryAccountRootRequest,
+  LedgerEntryAMMRequest,
+  LedgerEntryCheckRequest,
+  LedgerEntryCredentialRequest,
+  LedgerEntryDelegateRequest,
+  LedgerEntryDepositPreauthRequest,
+  LedgerEntryDIDRequest,
+  LedgerEntryDirectoryRequest,
+  LedgerEntryEscrowRequest,
+  LedgerEntryMPTokenIssuanceRequest,
+  LedgerEntryMPTokenRequest,
+  LedgerEntryNFTokenPageRequest,
+  LedgerEntryOfferRequest,
+  LedgerEntryPayChannelRequest,
+  LedgerEntryRippleStateRequest,
+  LedgerEntryTicketRequest,
   // transaction methods with types
   SimulateRequest,
   SimulateResponse,

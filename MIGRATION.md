@@ -187,6 +187,23 @@ This should make it easier to work with the numbers. Because the max size of XRP
 
 Please note that `xrpToDrops`, which was commonly used to set the amount of XRP that is in a transaction is UNCHANGED as an `Amount` type in a `Transaction` needs a `string` input.
 
+**Update:** a `number` cannot hold every drop above 2^33 XRP, so xrpl.js 6.0 changed `dropsToXrp` and `Client.getXrpBalance` back to returning a decimal `string`, matching `xrpToDrops`. See [`packages/xrpl/HISTORY.md`](packages/xrpl/HISTORY.md) for how to migrate.
+
+**Before**
+```ts
+const balance: number = await client.getXrpBalance(address)
+const total: number = balance + dropsToXrp(fee)
+```
+
+**After**
+```ts
+import BigNumber from 'bignumber.js' // or another decimal library
+
+const balance = await client.getXrpBalance(address) // e.g. '922.913243'
+const total = new BigNumber(balance).plus(dropsToXrp(fee))
+// Don't use +, < or > on the strings: '1' + '2' is '12'
+```
+
 ### 5. `xrpl-secret-numbers` has been moved into the mono-repo as `@xrplf/secret-numbers`
 
 This move allows us to continue maintaining this package going forward as well as giving us more control over the dependencies to avoid needing polyfills.

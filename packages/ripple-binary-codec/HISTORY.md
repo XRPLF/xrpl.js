@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+### BREAKING CHANGES
+* Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
+* Remove the `XChainBridge` type and the XChain transactions, ledger entries and fields from the definitions, which xrpld removed ([XRPLF/rippled#8255](https://github.com/XRPLF/rippled/pull/8255)). Encoding or decoding an XChain transaction now throws. A private network that enabled XChainBridge on xrpld 3.5.0 or older should stay on `ripple-binary-codec` 2.x.
+
+## 2.11.1 (2026-12-02)
+
+### Fixed
+* `Amount` now throws for MPT values above `2^63 - 1` instead of encoding a truncated value (#3368).
+* `UInt64.from` now throws when given a `bigint` that is negative, or a `bigint` or `number` that does not fit in 64 bits, instead of truncating it.
+* `encodeForSigningClaim` now throws if `amount` is not a non-negative integer (in drops) that fits in 64 bits.
+* `encode()` and `decode()` now support MPT path hops (`mpt_issuance_id`, path-hop type `0x40`), with or without an `issuer`. When encoding, the `issuer` must match the issuer in the `mpt_issuance_id`. `decode()` now throws an error on a path-hop type byte with an unrecognized bit set, where it previously decoded it incorrectly.
+
+## 2.11.0 (2026-09-11)
+
+### Added
+* Add `encodeForSigningCounterparty` / `encodeForMultisigningCounterparty` and `encodeForSigningSponsor` / `encodeForMultisigningSponsor` for the role-specific signing prefixes introduced by `fixCleanup3_4_0`.
+
+### Changed
+* Regenerate `definitions.json` from rippled 3.4.0: adds new fields (e.g. `VaultKind`, `SubscriptionDate`, `RedemptionDate`) and **removes Hook/Emit field definitions**, as Hooks is no longer supported. `decode()` of a blob containing a Hook field now throws on the unknown field.
+
+## 2.10.0 (2026-08-20)
+
+### Added
+* New SignedAmount type to support negative values
+* FeeAmountDelta remapped to SignedAmount wire type
+
+## 2.9.0 (2026-08-13)
+
+### Added
+* Add definitions for Confidential Transfers for Multi-Purpose Tokens (XLS-96).
+* Add definitions for Sponsored Fees and Reserves (XLS-68).
+
+### Changed
+* Add XLS-56 Batch V1_1 support to `signingBatchData` / `encodeForSigningBatch` ([XRPLF/rippled#6446](https://github.com/XRPLF/rippled/pull/6446)).
+
+## 2.8.0 (2026-06-04)
+
 ### Fixed
 * Fix: Include the last byte in the comparison operator of `Hash[128|256]` types.
 * Fix: Validate the input of non-numeric values for `Amount` field.
