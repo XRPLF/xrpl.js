@@ -12,20 +12,18 @@ const MAX_XRP_DROPS = new BigNumber('1e17')
 /**
  * Convert Drops to XRP.
  *
- * Returns a `BigNumber` (rather than a JavaScript `number`) so that the full
- * precision of the drops value is preserved across the conversion. Above
- * 2^33 XRP, an IEEE-754 double cannot represent every drop exactly, so a
- * `number` lost up to 15 drops near the XRP supply on each
+ * Returns a decimal string (rather than a JavaScript `number`) so that the
+ * full precision of the drops value is preserved across the conversion.
+ * Above 2^33 XRP, an IEEE-754 double cannot represent every drop exactly, so
+ * a `number` lost up to 15 drops near the XRP supply on each
  * `xrpToDrops(dropsToXrp(value))` round-trip. See xrpl.js issue #3316.
  *
  * @param dropsToConvert - Drops to convert to XRP. This can be a string, number, or BigNumber.
- * @returns Amount in XRP, as a `BigNumber`. Call `.toString()` for a decimal
- * string or `.toNumber()` to convert to a JavaScript number (may lose
- * precision for very large amounts).
+ * @returns Amount in XRP, as a base-10 decimal string, e.g. '1.5'.
  * @throws When drops amount is invalid.
  * @category Utilities
  */
-export function dropsToXrp(dropsToConvert: BigNumber.Value): BigNumber {
+export function dropsToXrp(dropsToConvert: BigNumber.Value): string {
   /*
    * Converting to BigNumber and then back to string should remove any
    * decimal point followed by zeros, e.g. '1.00'.
@@ -61,12 +59,13 @@ export function dropsToXrp(dropsToConvert: BigNumber.Value): BigNumber {
   }
 
   /*
-   * Return a `BigNumber` rather than calling `.toNumber()` so that the
-   * result preserves the full precision of the input. Drops are at most 6
-   * decimal places of XRP, so the division terminates exactly within
-   * BigNumber's default precision.
+   * Return a string rather than calling `.toNumber()` so that the result
+   * preserves the full precision of the input. Drops are at most 6 decimal
+   * places of XRP, so the division terminates exactly within BigNumber's
+   * default precision.
+   * Important: specify base BASE_TEN to avoid exponential notation, e.g. '1e-7'.
    */
-  return new BigNumber(drops).dividedBy(DROPS_PER_XRP)
+  return new BigNumber(drops).dividedBy(DROPS_PER_XRP).toString(BASE_TEN)
 }
 
 /**

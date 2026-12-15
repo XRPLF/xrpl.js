@@ -5,17 +5,22 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 ## Unreleased
 
 ### BREAKING CHANGES
-* `dropsToXrp()` now returns a `BigNumber` instead of a JavaScript `number`, and `Client.getXrpBalance()` returns `Promise<BigNumber>` instead of `Promise<number>`. A `number` cannot hold every drop above 2^33 XRP (about 8.6 billion XRP): `xrpToDrops(dropsToXrp('9999999999999999'))` returned `'9999999999999998'`, losing one drop on the round-trip. ([#3316](https://github.com/XRPLF/xrpl.js/issues/3316))
+* `dropsToXrp()` now returns a decimal string instead of a JavaScript `number`, and `Client.getXrpBalance()` returns `Promise<string>` instead of `Promise<number>`, matching `xrpToDrops()`. A `number` cannot hold every drop above 2^33 XRP (about 8.6 billion XRP): `xrpToDrops(dropsToXrp('9999999999999999'))` returned `'9999999999999998'`, losing one drop on the round-trip. ([#3316](https://github.com/XRPLF/xrpl.js/issues/3316))
 
   Migration:
-  - Call `.toString()` for an exact decimal string, or `.toNumber()` for a JavaScript number (which loses drops above 2^33 XRP).
-  - Add results with `.plus()`. In JavaScript, `dropsToXrp(a) + dropsToXrp(b)` now joins the two values as strings (`'1' + '2'` is `'12'`); TypeScript rejects it.
-  - Compare results with `.lt()`, `.gt()`, `.isEqualTo()` or `.isZero()`. `<` and `>` between two results compare them as strings, so `dropsToXrp('9000000') < dropsToXrp('10000000')` is `false`, and `===` is always `false` for two results. TypeScript does not catch either.
+  - Use the string as is, or convert it with the math library of your choice, for example `new BigNumber(dropsToXrp(drops))`. `Number(dropsToXrp(drops))` gives a JavaScript number, which loses drops above 2^33 XRP.
+  - Don't add results with `+`. `dropsToXrp(a) + dropsToXrp(b)` now joins the two strings (`'1' + '2'` is `'12'`), and TypeScript does not catch it. `<` and `>` between two results compare them as strings, so `dropsToXrp('9000000') < dropsToXrp('10000000')` is `false`.
 * Drop support for Node.js 20, which reached end-of-life on April 30, 2026. `xrpl` now requires Node.js 22.12.0 or later.
 * `Wallet.sign` now throws a `ValidationError` when single-signing a transaction whose `Account` (or `Delegate`, if present) doesn't match the wallet's address. If you sign with a regular key, create the wallet with `masterAddress` set to the account's address, for example `Wallet.fromSeed(regularKeySeed, { masterAddress })`. Before, `Wallet.sign` signed for any `Account`, so signing with the wrong wallet only failed when rippled rejected the transaction.
 
+* Remove support for the `XChainBridge` amendment, which xrpld removed ([XRPLF/rippled#8255](https://github.com/XRPLF/rippled/pull/8255)). It was never enabled on Mainnet, Testnet or Devnet. Removed: the `XChainAccountCreateCommit`, `XChainAddAccountCreateAttestation`, `XChainAddClaimAttestation`, `XChainClaim`, `XChainCommit`, `XChainCreateBridge`, `XChainCreateClaimID` and `XChainModifyBridge` transactions and `XChainModifyBridgeFlags`; the `Bridge`, `XChainOwnedClaimID` and `XChainOwnedCreateAccountClaimID` ledger entries; the `XChainBridge` type; `getXChainClaimID`; and the `bridge`, `xchain_owned_claim_id` and `xchain_owned_create_account_claim_id` options of `ledger_entry` and `account_objects`. Code that uses any of them no longer compiles, and an XChain transaction no longer encodes or decodes.
+
+  Migration:
+  - Delete code that uses these types. No public network ever enabled XChainBridge, so no transaction there needs it.
+  - On a private network that enabled XChainBridge on xrpld 3.5.0 or older, stay on `xrpl` 5.x, which still supports it.
+
 ### Added
-* Add 19 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
+* Add 16 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
 * Adds support for Custom Definitions to `client.submit()` and `client.submitAndWait()`
 * Custom definitions support for `util.encode`, `util.decode`, `util.encodeForSigning`, `Wallet.sign`, and `client.getDefinitions()` / `client.definitions`.
 * Optional custom `definitions` for the multi-party signing helpers: `multisign`, `verifySignature`, `Wallet.verifyTransaction`, `signMultiBatch` (`opts.definitions`), `combineBatchSigners`, `signAsSponsor` (`opts.definitions`), `combineSponsorSigners`, `signLoanSetByCounterparty` (`opts.definitions`) and `combineLoanSetCounterpartySigners`, so transactions of a custom type can be multisigned, batched, sponsored or counter-signed.
