@@ -245,7 +245,7 @@ type LedgerEntryLookupResponse<T, EntryType> =
 /**
  * @category Requests
  */
-type Request =
+type Request<Binary extends boolean = false> =
   // account methods
   | AccountChannelsRequest
   | AccountCurrenciesRequest
@@ -255,14 +255,14 @@ type Request =
   | AccountObjectsRequest
   | AccountOffersRequest
   | AccountSponsoringRequest
-  | AccountTxRequest
+  | AccountTxRequest<Binary>
   | GatewayBalancesRequest
   | NoRippleCheckRequest
   // ledger methods
-  | LedgerRequest
+  | LedgerRequest<Binary>
   | LedgerClosedRequest
   | LedgerCurrentRequest
-  | LedgerDataRequest
+  | LedgerDataRequest<Binary>
   | LedgerEntryBinaryRequest
   | LedgerEntryJsonRequest
   | LedgerEntryAccountRootRequest
@@ -287,7 +287,7 @@ type Request =
   | SubmitRequest
   | SubmitMultisignedRequest
   | TransactionEntryRequest
-  | TxRequest
+  | TxRequest<Binary>
   // path and order book methods
   | BookOffersRequest
   | DepositAuthorizedRequest
@@ -313,7 +313,7 @@ type Request =
   | NFTSellOffersRequest
   // clio only methods
   | NFTInfoRequest
-  | NFTHistoryRequest
+  | NFTHistoryRequest<Binary>
   | NFTsByIssuerRequest
   // AMM methods
   | AMMInfoRequest
@@ -375,7 +375,7 @@ type Response<Version extends APIVersion = typeof DEFAULT_API_VERSION> =
   | NFTSellOffersResponse
   // clio only methods
   | NFTInfoResponse
-  | NFTHistoryResponse
+  | NFTHistoryResponse<Version>
   | NFTsByIssuerResponse
   // AMM methods
   | AMMInfoResponse
@@ -387,6 +387,7 @@ type Response<Version extends APIVersion = typeof DEFAULT_API_VERSION> =
 export type RequestResponseMap<
   T,
   Version extends APIVersion = typeof DEFAULT_API_VERSION,
+  Binary extends boolean = false,
 > = T extends AccountChannelsRequest
   ? AccountChannelsResponse
   : T extends AccountCurrenciesRequest
@@ -403,8 +404,8 @@ export type RequestResponseMap<
   ? AccountOffersResponse
   : T extends AccountSponsoringRequest
   ? AccountSponsoringResponse
-  : T extends AccountTxRequest
-  ? AccountTxVersionResponseMap<Version>
+  : T extends AccountTxRequest<Binary>
+  ? AccountTxVersionResponseMap<Version, Binary>
   : T extends AMMInfoRequest
   ? AMMInfoResponse
   : T extends GatewayBalancesRequest
@@ -471,20 +472,20 @@ export type RequestResponseMap<
   // LedgerResponseExpanded.
   T extends LedgerRequestExpandedTransactionsBinary
   ? LedgerVersionResponseMap<Version>
-  : T extends LedgerRequestExpandedAccountsAndTransactions
+  : T extends LedgerRequestExpandedAccountsAndTransactions<Binary>
   ? LedgerResponseExpanded<Version>
-  : T extends LedgerRequestExpandedTransactionsOnly
+  : T extends LedgerRequestExpandedTransactionsOnly<Binary>
   ? LedgerResponseExpanded<Version>
-  : T extends LedgerRequestExpandedAccountsOnly
+  : T extends LedgerRequestExpandedAccountsOnly<Binary>
   ? LedgerResponseExpanded<Version>
-  : T extends LedgerRequest
+  : T extends LedgerRequest<Binary>
   ? LedgerVersionResponseMap<Version>
   : T extends LedgerClosedRequest
   ? LedgerClosedResponse
   : T extends LedgerCurrentRequest
   ? LedgerCurrentResponse
-  : T extends LedgerDataRequest
-  ? LedgerDataResponse
+  : T extends LedgerDataRequest<Binary>
+  ? LedgerDataResponse<Binary>
   : T extends LedgerEntryBinaryRequest
   ? LedgerEntryBinaryResponse
   : T extends LedgerEntryAccountRootRequest
@@ -535,8 +536,8 @@ export type RequestResponseMap<
   ? SubmitMultisignedVersionResponseMap<Version>
   : T extends TransactionEntryRequest
   ? TransactionEntryResponse
-  : T extends TxRequest
-  ? TxVersionResponseMap<Version>
+  : T extends TxRequest<Binary>
+  ? TxVersionResponseMap<Version, Binary>
   : T extends BookOffersRequest
   ? BookOffersResponse
   : T extends DepositAuthorizedRequest
@@ -577,8 +578,8 @@ export type RequestResponseMap<
   ? NFTInfoResponse
   : T extends NFTsByIssuerRequest
   ? NFTsByIssuerResponse
-  : T extends NFTHistoryRequest
-  ? NFTHistoryResponse
+  : T extends NFTHistoryRequest<Binary>
+  ? NFTHistoryResponse<Version, Binary>
   : T extends VaultInfoRequest
   ? VaultInfoResponse
   : Response<Version>
