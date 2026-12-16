@@ -22,6 +22,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 ### Added
 * Add 16 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
 
+### Fixed
+* `OracleSet` validation now accepts a `Scale` of up to 20, matching the maximum in rippled and XLS-47. It previously rejected values from 11 to 20. A fractional `Scale`, which the binary codec cannot encode, is now rejected. ([#3435](https://github.com/XRPLF/xrpl.js/issues/3435))
+
 ## 5.4.0 (2026-12-02)
 
 ### Changed
