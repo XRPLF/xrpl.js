@@ -78,6 +78,10 @@ Warning: Use at your own risk.
 
 ## Wallets and wallet tools
 
+- **[FLIPPRX ONE](https://www.flipprx.one/)**
+
+  A self-custody wallet built by CROAKWORKS for XRP Ledger payments, balances, and NFT management.
+
 - **[Joey Wallet](https://joeywallet.xyz)**
 
   Joey Wallet is a secure, self-custody cryptocurrency wallet and gateway to Web3 decentralized applications (dApps) on the XRP Ledger (XRPL). Documentation and integration details are located at [https://docs.joeywallet.xyz/](https://docs.joeywallet.xyz).
