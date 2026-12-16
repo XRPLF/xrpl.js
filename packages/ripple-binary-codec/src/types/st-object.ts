@@ -255,7 +255,7 @@ class STObject extends SerializedType {
     while (!objectParser.end()) {
       const field = objectParser.readField()
       if (field.name === OBJECT_END_MARKER) {
-        break
+        throw new Error('Encountered an object end marker inside an object.')
       }
       checkObjectField(field, seen)
 

@@ -131,6 +131,13 @@ describe('STObject and STArray check what they read', function () {
     )
   })
 
+  it('STObject.toJSON throws on an object end marker', function () {
+    const object = new STObject(hexToBytes('2400000001E12E00000005'))
+    expect(() => object.toJSON()).toThrow(
+      new Error('Encountered an object end marker inside an object.'),
+    )
+  })
+
   it('STObject.fromParser reads to the end of the parser without an end marker', function () {
     const parser = new BinaryParser('2400000001')
     expect(STObject.fromParser(parser).toJSON()).toEqual({ Sequence: 1 })
