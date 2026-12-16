@@ -1,6 +1,6 @@
 import {
   addCiphertexts,
-  decryptAmount,
+  decryptAmountBounded,
   encryptAmount,
   generateBlindingFactor,
   subtractCiphertexts,
@@ -22,20 +22,20 @@ describe('homomorphic', () => {
   it('subtractCiphertexts encrypts the difference of the plaintexts', async () => {
     const diff = await subtractCiphertexts(await enc(5n), await enc(3n))
     expect(diff).toHaveLength(132)
-    expect(await decryptAmount(diff, PRIVATE_KEY, 1000n)).toBe(2n)
+    expect(await decryptAmountBounded(diff, PRIVATE_KEY, 1000n)).toBe(2n)
   })
 
   it('addCiphertexts encrypts the sum of the plaintexts', async () => {
     const sum = await addCiphertexts(await enc(5n), await enc(3n))
     expect(sum).toHaveLength(132)
-    expect(await decryptAmount(sum, PRIVATE_KEY, 1000n)).toBe(8n)
+    expect(await decryptAmountBounded(sum, PRIVATE_KEY, 1000n)).toBe(8n)
   })
 
   it('chains debits like a Batch of sends (100 - 30 - 20 = 50)', async () => {
     let balance = await enc(100n)
     balance = await subtractCiphertexts(balance, await enc(30n))
     balance = await subtractCiphertexts(balance, await enc(20n))
-    expect(await decryptAmount(balance, PRIVATE_KEY, 1000n)).toBe(50n)
+    expect(await decryptAmountBounded(balance, PRIVATE_KEY, 1000n)).toBe(50n)
   })
 
   it('add and subtract round-trip to the original balance', async () => {
@@ -45,7 +45,7 @@ describe('homomorphic', () => {
       await addCiphertexts(balance, credit),
       credit,
     )
-    expect(await decryptAmount(after, PRIVATE_KEY, 1000n)).toBe(42n)
+    expect(await decryptAmountBounded(after, PRIVATE_KEY, 1000n)).toBe(42n)
   })
 
   it('rejects a malformed ciphertext', async () => {

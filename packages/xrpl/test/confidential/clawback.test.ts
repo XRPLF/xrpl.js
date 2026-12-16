@@ -8,6 +8,7 @@ import {
   ADDR_B,
   ISSUANCE_ID,
   KEY_A,
+  KEY_B,
   assertRejectsXrplError,
   mockClient,
 } from './helpers'
@@ -57,6 +58,27 @@ describe('confidential/prepareConfidentialClawback', function () {
       sequence: 5,
     })
     assert.strictEqual(tx.MPTAmount, '250')
+  })
+
+  it('throws when the issuer key is not the registered IssuerEncryptionKey', async function () {
+    const issuerBalance = await encryptAmount(
+      700n,
+      KEY_B.publicKey,
+      await generateBlindingFactor(),
+    )
+    const client = mockClient({
+      issuance: { IssuerEncryptionKey: KEY_B.publicKey },
+      mptoken: { [ADDR_B]: { IssuerEncryptedBalance: issuerBalance } },
+    })
+    await assertRejectsXrplError(async () =>
+      prepareConfidentialClawback(client, {
+        account: ADDR_A,
+        holder: ADDR_B,
+        issuerKeypair: KEY_A,
+        mptIssuanceID: ISSUANCE_ID,
+        sequence: 5,
+      }),
+    )
   })
 
   it('throws when an explicit amount exceeds the MPT maximum', async function () {

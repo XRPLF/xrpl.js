@@ -24,12 +24,25 @@ export interface WasmModule {
     blinding: number,
     outCiphertext: number,
   ) => number
+  // Baby-Step Giant-Step decryption. The first call for a width builds its
+  // lookup table inside the WASM heap; see `decrypt.ts`.
   _mpt_decrypt_amount: (
     ciphertext: number,
     privkey: number,
     outAmount: number,
-    rangeLow: bigint,
-    rangeHigh: bigint,
+  ) => number
+  _mpt_decrypt_amount_with_bits_total: (
+    ciphertext: number,
+    privkey: number,
+    bitsTotal: number,
+    outAmount: number,
+  ) => number
+  _mpt_decrypt_amount_with_l1_bits_total: (
+    ciphertext: number,
+    privkey: number,
+    bitsTotal: number,
+    l1: number,
+    outAmount: number,
   ) => number
   _mpt_get_pedersen_commitment: (
     amount: bigint,

@@ -7,6 +7,7 @@ describe('confidential/loader', function () {
     const mod = await loadMptCrypto()
     assert.isFunction(mod.encryptAmount)
     assert.isFunction(mod.decryptAmount)
+    assert.isFunction(mod.decryptAmountBounded)
     // second call returns the same cached module instance
     assert.strictEqual(await loadMptCrypto(), mod)
   })

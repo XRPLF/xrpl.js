@@ -17,7 +17,10 @@ on-ledger and uses **zero-knowledge proofs** so validators can verify transfers
 (no overdraft, amounts conserved) without seeing the amounts. This package
 exposes the building blocks:
 
-- **Encryption** — `encryptAmount`, `decryptAmount` (EC-ElGamal over secp256k1).
+- **Encryption** — `encryptAmount` (EC-ElGamal over secp256k1).
+- **Decryption** — `decryptAmount`, `decryptAmountBounded`,
+  `decryptAmountWithBits`, `bitsFor` (Baby-Step Giant-Step; see
+  [Decrypting amounts](#decrypting-amounts)).
 - **Commitments** — `getPedersenCommitment`, `generateBlindingFactor`.
 - **Context hashes** — `getConvertContextHash`, `getConvertBackContextHash`,
   `getSendContextHash`, `getClawbackContextHash`. Each binds a proof to a
@@ -45,17 +48,60 @@ exposes the building blocks:
 ```ts
 import {
   encryptAmount,
-  decryptAmount,
+  decryptAmountBounded,
   generateBlindingFactor,
 } from '@xrplf/mpt-crypto'
 
 const blinding = await generateBlindingFactor()
 const ciphertext = await encryptAmount(1000n, publicKey, blinding)
-// `rangeHigh` bounds the discrete-log search; decryption recovers any amount in
-// [0, rangeHigh]. Pass the tightest correct bound you know (e.g. the issuance's
-// outstanding confidential amount) — cost scales with it.
-const amount = await decryptAmount(ciphertext, privateKey, 10_000n) // 1000n
+// The third argument is an upper bound on the amount, e.g. the issuance's
+// `ConfidentialOutstandingAmount` for a confidential balance.
+const amount = await decryptAmountBounded(ciphertext, privateKey, 10_000n) // 1000n
 ```
+
+## Decrypting amounts
+
+An ElGamal ciphertext hides its amount in an elliptic-curve point, so decrypting
+means searching for the amount. mpt-crypto does this with a Baby-Step Giant-Step
+solver: it builds a lookup table once, then each decrypt is a short search.
+
+| Function | Recovers | Lookup table |
+| --- | --- | --- |
+| `decryptAmount(ciphertext, privateKey)` | amounts below 2^40 | the default table |
+| `decryptAmountBounded(ciphertext, privateKey, maxAmount)` | amounts up to `maxAmount` | the cheapest table that can hold the answer |
+| `decryptAmountWithBits(ciphertext, privateKey, bits, l1?)` | amounts below 2^`bits` | the table for that width, or one sized by `l1` |
+
+Prefer `decryptAmountBounded` whenever you know an upper bound. It works like
+this:
+
+- **A bound below 2^24** searches with the smallest table, which builds in about
+  0.1 s.
+- **Any other bound** uses the default table. Building it takes tens of seconds
+  (about 17 s on an Apple M4 Pro) and grows the WASM heap to about 64 MB. Once it
+  exists, every bound uses it, including the small ones.
+- **A bound of 2^40 or more** still tries the default table first, so an amount
+  below 2^40 never needs a wider one. Only when that misses does it search the
+  width that covers the bound. That builds a second table of the same size, and
+  the worst case doubles with each bit: seconds at 41 bits, minutes near 48,
+  hours beyond 52.
+
+What to plan for:
+
+- **Building a table blocks the thread.** WASM calls are synchronous, so in a
+  browser the page freezes for the duration. Run decryption in a Web Worker if
+  your bounds reach 2^24. A table belongs to the WASM instance that built it, so
+  decrypt in the same worker that built it.
+- **Tables are not kept between runs.** They live in the WASM heap, so every page
+  load or process builds them again.
+- **A wrong key searches the whole width before failing.** With a bound of 2^40
+  or more that is the slow wide search. Check the private key against the key
+  registered on the ledger before decrypting; the `xrpl` builders do.
+- **Decryption is not constant-time.** It takes longer for larger amounts, so
+  don't let an untrusted party time it.
+- **The WASM heap is capped at 128 MB.** `decryptAmountWithBits` lets mpt-crypto
+  size the table from `bits`, and that table does not fit from 44 bits up (42
+  once the default table is built). Pass a smaller `l1` to search those widths
+  with a smaller table, more slowly; `decryptAmountBounded` already does.
 
 ## The vendored WASM
 

@@ -82,7 +82,7 @@ export interface ConfidentialConvertBackParams extends BaseConfidentialParams {
    */
   confidentialState?: ConfidentialSpendingState
   /**
-   * Advanced: extra headroom for the balance-decrypt search bound over the
+   * Advanced: extra headroom for the balance-decrypt upper bound over the
    * issuance's on-ledger `ConfidentialOutstandingAmount`. Set by
    * {@link prepareConfidentialBatch} to the in-batch Convert total, so a balance
    * topped up earlier in the same Batch stays decryptable; unset otherwise.
@@ -118,7 +118,7 @@ export interface ConfidentialSendParams extends BaseConfidentialParams {
    */
   destinationKey?: string
   /**
-   * Advanced: extra headroom for the balance-decrypt search bound over the
+   * Advanced: extra headroom for the balance-decrypt upper bound over the
    * issuance's on-ledger `ConfidentialOutstandingAmount`. Set by
    * {@link prepareConfidentialBatch} to the in-batch Convert total, so a balance
    * topped up earlier in the same Batch stays decryptable; unset otherwise.
@@ -135,8 +135,8 @@ export interface ConfidentialClawbackParams extends BaseConfidentialParams {
   /** The issuer's ElGamal keypair. */
   issuerKeypair: ConfidentialKeypair
   /**
-   * The holder's full confidential balance, supplied to skip the (potentially
-   * slow) on-ledger decryption. Confidential clawback is all-or-nothing: rippled
+   * The holder's full confidential balance, supplied to skip decrypting it from
+   * the ledger (slow the first time; see {@link getConfidentialBalance}). Confidential clawback is all-or-nothing: rippled
    * always burns the holder's entire confidential balance and the proof binds
    * this value to the issuer-encrypted balance ciphertext, so it MUST equal the
    * full balance — a smaller value does not claw back a partial amount, it just
@@ -151,7 +151,7 @@ export interface ConfidentialClawbackParams extends BaseConfidentialParams {
    */
   issuerEncryptedBalanceOverride?: string
   /**
-   * Advanced: extra headroom for the balance-decrypt search bound over the
+   * Advanced: extra headroom for the balance-decrypt upper bound over the
    * issuance's on-ledger `ConfidentialOutstandingAmount`. Set by
    * {@link prepareConfidentialBatch} to the in-batch Convert total; unset otherwise.
    */

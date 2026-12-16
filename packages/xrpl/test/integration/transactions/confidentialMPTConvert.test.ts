@@ -1,4 +1,4 @@
-import { decryptAmount } from '@xrplf/mpt-crypto'
+import { decryptAmountBounded } from '@xrplf/mpt-crypto'
 import { assert } from 'chai'
 
 import { Wallet } from '../../../src'
@@ -81,7 +81,7 @@ describe('ConfidentialMPTConvert', function () {
       )
       assert.isString(token.ConfidentialBalanceInbox)
       assert.strictEqual(
-        await decryptAmount(
+        await decryptAmountBounded(
           token.ConfidentialBalanceInbox as string,
           holder.key.privateKey,
           1_000_000n,

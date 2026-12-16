@@ -8,6 +8,7 @@ import {
 import {
   accountIdHex,
   assertConfidentialAmount,
+  assertRegisteredKey,
   decryptBound,
   fetchMPToken,
   fetchMPTokenIssuance,
@@ -34,7 +35,8 @@ interface SendParticipant {
  * @param client - A connected Client.
  * @param params - The send inputs.
  * @returns The assembled, unsigned ConfidentialMPTSend transaction.
- * @throws {XrplError} If a required encryption key or the sender balance is missing.
+ * @throws {XrplError} If a required encryption key or the sender balance is
+ * missing, or the sender's private key is not its registered `HolderEncryptionKey`.
  */
 // eslint-disable-next-line max-lines-per-function -- one cohesive proof-assembly flow
 export async function prepareConfidentialSend(
@@ -71,13 +73,18 @@ export async function prepareConfidentialSend(
     params.account,
     params.confidentialState,
   )
+  assertRegisteredKey(
+    senderKeypair.privateKey,
+    senderToken.HolderEncryptionKey,
+    'HolderEncryptionKey',
+  )
 
   // `txBlinding` is the shared ElGamal randomness AND the amount-commitment
   // blinding; `rho` blinds the balance commitment. `balance` is the sender's
   // full current balance, the range-proof witness linked to the on-ledger
   // `spending` ciphertext via the sender's private key.
   const [balance, txBlinding, rho, contextHash] = await Promise.all([
-    crypto.decryptAmount(
+    crypto.decryptAmountBounded(
       spending,
       senderKeypair.privateKey,
       decryptBound(issuance, params.outstandingDelta),
@@ -167,7 +174,9 @@ export async function prepareConfidentialSend(
  * @param client - A connected Client.
  * @param params - The clawback inputs.
  * @returns The assembled, unsigned ConfidentialMPTClawback transaction.
- * @throws {XrplError} If the holder has no issuer-encrypted balance.
+ * @throws {XrplError} If the holder has no issuer-encrypted balance, or the
+ * balance must be decrypted and the issuer's private key is not the issuance's
+ * registered `IssuerEncryptionKey`.
  */
 // eslint-disable-next-line max-lines-per-function -- one cohesive proof-assembly flow
 export async function prepareConfidentialClawback(
@@ -197,16 +206,24 @@ export async function prepareConfidentialClawback(
       `Holder ${params.holder} has no issuer-encrypted confidential balance`,
     )
   }
-  const amount =
-    params.amount ??
-    (await crypto.decryptAmount(
+  let amount = params.amount
+  if (amount == null) {
+    const issuance = await fetchMPTokenIssuance(
+      client,
+      params.mptIssuanceID,
+      ledgerIndex,
+    )
+    assertRegisteredKey(
+      issuerKeypair.privateKey,
+      issuance.IssuerEncryptionKey,
+      'IssuerEncryptionKey',
+    )
+    amount = await crypto.decryptAmountBounded(
       issuerBalance,
       issuerKeypair.privateKey,
-      decryptBound(
-        await fetchMPTokenIssuance(client, params.mptIssuanceID, ledgerIndex),
-        params.outstandingDelta,
-      ),
-    ))
+      decryptBound(issuance, params.outstandingDelta),
+    )
+  }
   const contextHash = await crypto.getClawbackContextHash(
     accountIdHex(params.account),
     params.mptIssuanceID,

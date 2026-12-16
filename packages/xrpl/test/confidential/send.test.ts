@@ -1,5 +1,5 @@
 import {
-  decryptAmount,
+  decryptAmountBounded,
   encryptAmount,
   generateBlindingFactor,
 } from '@xrplf/mpt-crypto'
@@ -68,7 +68,7 @@ describe('confidential/prepareConfidentialSend', function () {
     assert.lengthOf(tx.ZKProof, 1892)
     // each party's ciphertext decrypts to the sent amount with its own key
     assert.strictEqual(
-      await decryptAmount(
+      await decryptAmountBounded(
         tx.DestinationEncryptedAmount,
         KEY_B.privateKey,
         10_000n,
@@ -76,11 +76,19 @@ describe('confidential/prepareConfidentialSend', function () {
       300n,
     )
     assert.strictEqual(
-      await decryptAmount(tx.SenderEncryptedAmount, KEY_A.privateKey, 10_000n),
+      await decryptAmountBounded(
+        tx.SenderEncryptedAmount,
+        KEY_A.privateKey,
+        10_000n,
+      ),
       300n,
     )
     assert.strictEqual(
-      await decryptAmount(tx.IssuerEncryptedAmount, KEY_A.privateKey, 10_000n),
+      await decryptAmountBounded(
+        tx.IssuerEncryptedAmount,
+        KEY_A.privateKey,
+        10_000n,
+      ),
       300n,
     )
   })
@@ -100,7 +108,7 @@ describe('confidential/prepareConfidentialSend', function () {
       credentialIDs: ['AB'.repeat(32)],
     })
     assert.strictEqual(
-      await decryptAmount(
+      await decryptAmountBounded(
         tx.AuditorEncryptedAmount as string,
         KEY_A.privateKey,
         10_000n,
@@ -113,6 +121,36 @@ describe('confidential/prepareConfidentialSend', function () {
 
   it('throws when the destination has no registered key', async function () {
     const client = await sendClient(1000n, {}, {})
+    await assertRejectsXrplError(async () =>
+      prepareConfidentialSend(client, {
+        account: ADDR_A,
+        destination: ADDR_B,
+        amount: 100n,
+        senderKeypair: KEY_A,
+        mptIssuanceID: ISSUANCE_ID,
+        sequence: 5,
+      }),
+    )
+  })
+
+  it('throws when the sender key is not the registered HolderEncryptionKey', async function () {
+    // The sender's MPToken registers KEY_B, so KEY_A cannot decrypt its balance;
+    // the builder fails on the key check instead of searching for the balance.
+    const spending = await encryptAmount(
+      1000n,
+      KEY_B.publicKey,
+      await generateBlindingFactor(),
+    )
+    const client = mockClient({
+      issuance: { IssuerEncryptionKey: KEY_A.publicKey },
+      mptoken: {
+        [ADDR_A]: {
+          ConfidentialBalanceSpending: spending,
+          HolderEncryptionKey: KEY_B.publicKey,
+        },
+        [ADDR_B]: { HolderEncryptionKey: KEY_B.publicKey },
+      },
+    })
     await assertRejectsXrplError(async () =>
       prepareConfidentialSend(client, {
         account: ADDR_A,

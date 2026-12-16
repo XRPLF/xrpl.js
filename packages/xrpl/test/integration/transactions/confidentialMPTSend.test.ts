@@ -1,5 +1,5 @@
 import { stringToHex } from '@xrplf/isomorphic/utils'
-import { decryptAmount } from '@xrplf/mpt-crypto'
+import { decryptAmountBounded } from '@xrplf/mpt-crypto'
 import { assert } from 'chai'
 
 import { AccountSetAsfFlags, type Payment, Wallet } from '../../../src'
@@ -84,7 +84,7 @@ describe('ConfidentialMPTSend', function () {
       )
       assert.isString(destToken.ConfidentialBalanceInbox)
       assert.strictEqual(
-        await decryptAmount(
+        await decryptAmountBounded(
           destToken.ConfidentialBalanceInbox as string,
           dest.key.privateKey,
           1_000_000n,
@@ -182,7 +182,7 @@ describe('ConfidentialMPTSend', function () {
         mptID,
       )
       assert.strictEqual(
-        await decryptAmount(
+        await decryptAmountBounded(
           destToken.ConfidentialBalanceInbox as string,
           dest.key.privateKey,
           1_000_000n,

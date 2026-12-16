@@ -1,4 +1,4 @@
-import { decryptAmount } from '@xrplf/mpt-crypto'
+import { decryptAmountBounded } from '@xrplf/mpt-crypto'
 import { assert } from 'chai'
 
 import { Client, Wallet, type TransactionMetadata } from '../../src'
@@ -267,7 +267,7 @@ export async function auditorReads(
     token.AuditorEncryptedBalance,
     'holder MPToken carries an AuditorEncryptedBalance',
   )
-  return decryptAmount(
+  return decryptAmountBounded(
     token.AuditorEncryptedBalance as string,
     auditorKey.privateKey,
     1_000_000n,

@@ -8,6 +8,23 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 - Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
 
+## Unreleased
+
+### BREAKING CHANGES
+
+- `decryptAmount(ciphertext, privateKey)` no longer takes `rangeHigh`. It now recovers any amount below 2^40. To decrypt against an upper bound, as `rangeHigh` did, call the new `decryptAmountBounded(ciphertext, privateKey, maxAmount)`. A JavaScript caller that still passes a third argument to `decryptAmount` gets no error: the argument is ignored.
+- The first decrypt builds a lookup table and blocks the thread while it does: about 0.1 s for `decryptAmountBounded` with a bound below 2^24, tens of seconds otherwise. Later decrypts reuse the table. See [Decrypting amounts](./README.md#decrypting-amounts).
+
+### Added
+
+- Decryption uses mpt-crypto's Baby-Step Giant-Step solver instead of a brute-force search, so any MPT amount can be decrypted. The old search took about 3 s per 1,000,000 of range.
+- `decryptAmountBounded` decrypts an amount known to be at most `maxAmount` (for a confidential balance, the issuance's `ConfidentialOutstandingAmount`), using the cheapest lookup table that can hold the answer.
+- `decryptAmountWithBits` decrypts an amount below 2^`bits`, with an optional baby-step width `l1` to trade lookup-table memory for search time. `bitsFor` derives `bits` from an upper bound. `DEFAULT_DECRYPT_BITS` and `MAX_DECRYPT_BITS` give the default and widest search widths.
+
+### Changed
+
+- The vendored WASM is built from mpt-crypto 1.1.0-rc1, a pre-release.
+
 ## 0.1.1 (2026-08-20)
 
 ### Fixed

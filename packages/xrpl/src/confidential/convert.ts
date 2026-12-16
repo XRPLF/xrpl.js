@@ -8,6 +8,7 @@ import {
 import {
   accountIdHex,
   assertConfidentialAmount,
+  assertRegisteredKey,
   decryptBound,
   fetchMPToken,
   fetchMPTokenIssuance,
@@ -114,7 +115,8 @@ export async function prepareConfidentialConvert(
  * @param client - A connected Client.
  * @param params - The convert-back inputs.
  * @returns The assembled, unsigned ConfidentialMPTConvertBack transaction.
- * @throws {XrplError} If the issuer key or the holder's spendable balance is missing.
+ * @throws {XrplError} If the issuer key or the holder's spendable balance is
+ * missing, or the holder's private key is not its registered `HolderEncryptionKey`.
  */
 // eslint-disable-next-line max-lines-per-function -- one cohesive proof-assembly flow
 export async function prepareConfidentialConvertBack(
@@ -139,13 +141,18 @@ export async function prepareConfidentialConvertBack(
     params.account,
     params.confidentialState,
   )
+  assertRegisteredKey(
+    holderKeypair.privateKey,
+    mptoken.HolderEncryptionKey,
+    'HolderEncryptionKey',
+  )
 
   // `balance` is the full current balance (the range-proof witness); `rho`
   // blinds the balance commitment, `blindingFactor` the revealed-amount
   // ciphertexts. The proof links the on-ledger `spending` ciphertext via the
   // holder's private key.
   const [balance, blindingFactor, rho, contextHash] = await Promise.all([
-    crypto.decryptAmount(
+    crypto.decryptAmountBounded(
       spending,
       holderKeypair.privateKey,
       decryptBound(issuance, params.outstandingDelta),
