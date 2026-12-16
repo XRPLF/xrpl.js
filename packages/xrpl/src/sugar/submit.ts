@@ -127,29 +127,19 @@ export async function waitForFinalTransactionOutcome<
 
   const latestLedger = await client.getLedgerIndex()
 
-  if (lastLedger < latestLedger) {
-    throw new XrplError(
-      `The latest ledger sequence ${latestLedger} is greater than the transaction's LastLedgerSequence (${lastLedger}).\n` +
-        `Preliminary result: ${submissionResult}`,
-    )
-  }
-
+  // Look the transaction up before declaring expiry: a transaction included in a ledger <= lastLedger
+  // may only be observed after the latest validated ledger has already passed lastLedger.
   const txResponse = await client
     .request({
       command: 'tx',
       transaction: txHash,
     })
-    .catch(async (error) => {
+    .catch((error) => {
       // error is of an unknown type and hence we assert type to extract the value we need.
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions,@typescript-eslint/no-unsafe-member-access -- ^
       const message = error?.data?.error as string
       if (message === 'txnNotFound') {
-        return waitForFinalTransactionOutcome<T>(
-          client,
-          txHash,
-          lastLedger,
-          submissionResult,
-        )
+        return undefined
       }
       throw new Error(
         `${message} \n Preliminary result: ${submissionResult}.\nFull error details: ${String(
@@ -158,10 +148,17 @@ export async function waitForFinalTransactionOutcome<
       )
     })
 
-  if (txResponse.result.validated) {
+  if (txResponse?.result.validated) {
     // TODO: resolve the type assertion below
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- we know that txResponse is of type TxResponse
     return txResponse as TxResponse<T>
+  }
+
+  if (lastLedger < latestLedger) {
+    throw new XrplError(
+      `The latest ledger sequence ${latestLedger} is greater than the transaction's LastLedgerSequence (${lastLedger}).\n` +
+        `Preliminary result: ${submissionResult}`,
+    )
   }
 
   return waitForFinalTransactionOutcome<T>(
