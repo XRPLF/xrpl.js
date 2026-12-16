@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+* `XrplDefinitionsBase` now exposes `transactionFlags`, read from the optional `TRANSACTION_FLAGS` key of the definitions data (an empty object when absent), so flag names of custom transaction types can be resolved.
+
 ## 3.0.0 (2026-12-16)
 
 ### BREAKING CHANGES

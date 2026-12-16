@@ -1,4 +1,8 @@
-import { encode, encodeForSigning } from 'ripple-binary-codec'
+import {
+  encode,
+  encodeForSigning,
+  XrplDefinitionsBase,
+} from 'ripple-binary-codec'
 import { verify } from 'ripple-keypairs'
 
 import { ValidationError } from '../errors'
@@ -12,6 +16,7 @@ import { compareSigners, getDecodedTransaction } from './utils'
  * single transaction with all Signers that then gets signed and returned.
  *
  * @param transactions - An array of signed Transactions (in object or blob form) to combine into a single signed Transaction.
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns A single signed Transaction which has all Signers from transactions within it.
  * @throws ValidationError if:
  * - There were no transactions given to sign
@@ -19,14 +24,17 @@ import { compareSigners, getDecodedTransaction } from './utils'
  * - Any transaction is missing a Signers field.
  * @category Signing
  */
-function multisign(transactions: Array<Transaction | string>): string {
+function multisign(
+  transactions: Array<Transaction | string>,
+  definitions?: XrplDefinitionsBase,
+): string {
   if (transactions.length === 0) {
     throw new ValidationError('There were 0 transactions to multisign')
   }
 
   const decodedTransactions: Transaction[] = transactions.map(
     (txOrBlob: string | Transaction) => {
-      return getDecodedTransaction(txOrBlob)
+      return getDecodedTransaction(txOrBlob, definitions)
     },
   )
 
@@ -35,7 +43,7 @@ function multisign(transactions: Array<Transaction | string>): string {
      * This will throw a more clear error for JS users if any of the supplied transactions has incorrect formatting
      */
 
-    validate(tx)
+    validate(tx, definitions)
     if (tx.Signers == null || tx.Signers.length === 0) {
       throw new ValidationError(
         "For multisigning all transactions must include a Signers field containing an array of signatures. You may have forgotten to pass the 'forMultisign' parameter when signing.",
@@ -51,7 +59,7 @@ function multisign(transactions: Array<Transaction | string>): string {
 
   validateTransactionEquivalence(decodedTransactions)
 
-  return encode(getTransactionWithAllSigners(decodedTransactions))
+  return encode(getTransactionWithAllSigners(decodedTransactions), definitions)
 }
 
 /**
@@ -59,6 +67,7 @@ function multisign(transactions: Array<Transaction | string>): string {
  *
  * @param tx - A transaction to verify the signature of. (Can be in object or encoded string format).
  * @param [publicKey] Specific public key to use to verify. If not specified the `SigningPublicKey` of tx will be used.
+ * @param definitions - Custom rippled types to use instead of the default. Used for sidechains and amendments.
  * @returns Returns true if tx has a valid signature, and returns false otherwise.
  * @throws Error when transaction is missing TxnSignature
  * @throws Error when publicKey is not provided and transaction is missing SigningPubKey
@@ -67,8 +76,9 @@ function multisign(transactions: Array<Transaction | string>): string {
 function verifySignature(
   tx: Transaction | string,
   publicKey?: string,
+  definitions?: XrplDefinitionsBase,
 ): boolean {
-  const decodedTx: Transaction = getDecodedTransaction(tx)
+  const decodedTx: Transaction = getDecodedTransaction(tx, definitions)
   let key = publicKey
 
   // Need a SignedTransaction class where TxnSignature is not optional.
@@ -87,7 +97,11 @@ function verifySignature(
     key = decodedTx.SigningPubKey
   }
 
-  return verify(encodeForSigning(decodedTx), decodedTx.TxnSignature, key)
+  return verify(
+    encodeForSigning(decodedTx, definitions),
+    decodedTx.TxnSignature,
+    key,
+  )
 }
 
 /**

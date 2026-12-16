@@ -617,7 +617,7 @@ export async function autofillBatchTxn(
     const txn = rawTxn.RawTransaction
 
     if (typeof txn.Flags === 'object') {
-      txn.Flags = convertTxFlagsToNumber(txn)
+      txn.Flags = convertTxFlagsToNumber(txn, client.definitions)
     }
 
     // Sequence processing

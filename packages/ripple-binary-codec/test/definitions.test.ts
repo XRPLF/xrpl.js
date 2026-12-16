@@ -1,4 +1,4 @@
-import { encode, decode, XrplDefinitions } from '../src'
+import { encode, decode, DEFAULT_DEFINITIONS, XrplDefinitions } from '../src'
 import normalDefinitionsJson from '../src/enums/definitions.json'
 import { UInt32 } from '../src/types/uint-32'
 
@@ -205,5 +205,19 @@ describe('encode and decode using new types as a parameter', function () {
     const decoded = decode(encoded)
 
     expect(decoded.FeeAmountDelta).toEqual('-1000')
+  })
+})
+
+describe('transactionFlags', function () {
+  it('exposes the flags of the default definitions', function () {
+    expect(DEFAULT_DEFINITIONS.transactionFlags.Payment.tfPartialPayment).toBe(
+      131072,
+    )
+  })
+
+  it('is an empty object when the definitions have no TRANSACTION_FLAGS', function () {
+    const { TRANSACTION_FLAGS: _unused, ...withoutFlags } =
+      normalDefinitionsJson
+    expect(new XrplDefinitions(withoutFlags).transactionFlags).toEqual({})
   })
 })
