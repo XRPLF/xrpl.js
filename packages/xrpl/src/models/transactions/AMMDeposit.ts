@@ -1,6 +1,10 @@
 import { ValidationError } from '../../errors'
-import { Amount, Currency, IssuedCurrencyAmount } from '../common'
+import type { Amount, Currency, IssuedCurrencyAmount } from '../common'
+// eslint-disable-next-line import/no-cycle -- shared flag conversion follows MPTokenIssuanceSet
+import { convertTxFlagsToNumber } from '../utils/flags'
 
+import { AMM_MAX_TRADING_FEE } from './AMMCreate'
+import { validateAMMMode } from './AMMValidation'
 import {
   BaseTransaction,
   GlobalFlagsInterface,
@@ -11,6 +15,7 @@ import {
   validateOptionalField,
   validateRequiredField,
 } from './common'
+import type { Transaction } from './transaction'
 
 /**
  * Enum representing values for AMMDeposit Transaction Flags.
@@ -76,6 +81,9 @@ export interface AMMDeposit extends BaseTransaction {
    * How many of the AMM's LP Tokens to buy.
    */
   LPTokenOut?: IssuedCurrencyAmount
+
+  /** Trading fee in units of 1/100,000, allowed when refilling an empty AMM. */
+  TradingFee?: number
 }
 
 /**
@@ -84,6 +92,7 @@ export interface AMMDeposit extends BaseTransaction {
  * @param tx - An AMMDeposit Transaction.
  * @throws When the AMMDeposit is Malformed.
  */
+// eslint-disable-next-line max-lines-per-function -- keep the mode rules beside the validator
 export function validateAMMDeposit(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
@@ -91,18 +100,65 @@ export function validateAMMDeposit(tx: Record<string, unknown>): void {
 
   validateRequiredField(tx, 'Asset2', isIssuedCurrency)
 
-  if (tx.Amount2 != null && tx.Amount == null) {
-    throw new ValidationError('AMMDeposit: must set Amount with Amount2')
-  } else if (tx.EPrice != null && tx.Amount == null) {
-    throw new ValidationError('AMMDeposit: must set Amount with EPrice')
-  } else if (tx.LPTokenOut == null && tx.Amount == null) {
-    throw new ValidationError(
-      'AMMDeposit: must set at least LPTokenOut or Amount',
-    )
-  }
-
   validateOptionalField(tx, 'LPTokenOut', isIssuedCurrencyAmount)
   validateOptionalField(tx, 'Amount', isAmount)
   validateOptionalField(tx, 'Amount2', isAmount)
   validateOptionalField(tx, 'EPrice', isAmount)
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- validated transaction record
+  const flags = convertTxFlagsToNumber(tx as Transaction)
+  validateAMMMode(tx, flags, {
+    modes: [
+      {
+        name: 'tfLPToken',
+        flag: AMMDepositFlags.tfLPToken,
+        required: ['LPTokenOut'],
+        allowed: ['LPTokenOut', 'Amount', 'Amount2'],
+        paired: ['Amount', 'Amount2'],
+      },
+      {
+        name: 'tfSingleAsset',
+        flag: AMMDepositFlags.tfSingleAsset,
+        required: ['Amount'],
+        allowed: ['Amount', 'LPTokenOut'],
+      },
+      {
+        name: 'tfTwoAsset',
+        flag: AMMDepositFlags.tfTwoAsset,
+        required: ['Amount', 'Amount2'],
+        allowed: ['Amount', 'Amount2', 'LPTokenOut'],
+      },
+      {
+        name: 'tfOneAssetLPToken',
+        flag: AMMDepositFlags.tfOneAssetLPToken,
+        required: ['Amount', 'LPTokenOut'],
+        allowed: ['Amount', 'LPTokenOut'],
+      },
+      {
+        name: 'tfLimitLPToken',
+        flag: AMMDepositFlags.tfLimitLPToken,
+        required: ['Amount', 'EPrice'],
+        allowed: ['Amount', 'EPrice'],
+      },
+      {
+        name: 'tfTwoAssetIfEmpty',
+        flag: AMMDepositFlags.tfTwoAssetIfEmpty,
+        required: ['Amount', 'Amount2'],
+        allowed: ['Amount', 'Amount2', 'TradingFee'],
+      },
+    ],
+    fields: ['Amount', 'Amount2', 'EPrice', 'LPTokenOut', 'TradingFee'],
+  })
+
+  if (
+    tx.TradingFee !== undefined &&
+    (typeof tx.TradingFee !== 'number' ||
+      !Number.isInteger(tx.TradingFee) ||
+      tx.TradingFee < 0 ||
+      tx.TradingFee > AMM_MAX_TRADING_FEE)
+  ) {
+    throw new ValidationError(
+      `AMMDeposit: TradingFee must be an integer between 0 and ${AMM_MAX_TRADING_FEE}`,
+    )
+  }
 }
