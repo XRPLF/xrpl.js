@@ -187,6 +187,27 @@ describe('encode and decode using new types as a parameter', function () {
     expect(decoded).toEqual(tx)
   })
 
+  it('can encode and decode Permissions with custom definitions', function () {
+    const customDefs = new XrplDefinitions(normalDefinitionsJson)
+
+    const tx = {
+      Account: txJson.Account,
+      Authorize: txJson.Destination,
+      Fee: txJson.Fee,
+      Flags: 0,
+      Permissions: [
+        { Permission: { PermissionValue: 'Payment' } },
+        { Permission: { PermissionValue: 'TrustlineAuthorize' } },
+      ],
+      Sequence: 1,
+      TransactionType: 'DelegateSet',
+    }
+
+    const encoded = encode(tx, customDefs)
+    expect(encoded).toEqual(encode(tx))
+    expect(decode(encoded, customDefs)).toEqual(tx)
+  })
+
   it('encodes and decodes a negative FeeAmountDelta (SignedAmount) via the field name', function () {
     // Regression test: definitions.json used to carry two "FeeAmountDelta"
     // FIELDS entries (one typed "Amount", one typed "SignedAmount"), and
