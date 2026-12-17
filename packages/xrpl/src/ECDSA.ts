@@ -3,4 +3,5 @@ enum ECDSA {
   secp256k1 = 'ecdsa-secp256k1',
 }
 
+export { ECDSA }
 export default ECDSA
