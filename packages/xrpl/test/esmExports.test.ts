@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { access } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
@@ -18,6 +19,9 @@ console.log(JSON.stringify(Object.keys(cjs).filter((key) => !(key in esm))))
 describe('ESM named exports', function () {
   it('exposes every runtime export to named ESM imports', async function () {
     const entry = path.resolve(__dirname, '../dist/npm/index.js')
+    await access(entry).catch(() => {
+      assert.fail(`${entry} is missing: run npm run build`)
+    })
     const { stdout } = await promisify(execFile)(process.execPath, [
       '--input-type=module',
       '--eval',
