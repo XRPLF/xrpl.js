@@ -1,5 +1,3 @@
-import BigNumber from 'bignumber.js'
-
 import {
   Amount,
   Balance,
@@ -8,6 +6,7 @@ import {
   Node,
 } from '../models'
 
+import BigNumber from './bignumber'
 import { groupBy } from './collections'
 import { dropsToXrp } from './xrpConversion'
 

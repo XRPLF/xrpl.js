@@ -1,4 +1,4 @@
-import BigNumber from 'bignumber.js'
+import BigNumber from '../bignumber'
 import { concat } from '@xrplf/isomorphic/utils'
 
 import { writeUInt32BE } from '../utils'

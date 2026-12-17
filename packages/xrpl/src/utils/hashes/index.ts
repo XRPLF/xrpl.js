@@ -4,8 +4,9 @@
    bitwise operators for and-ing numbers with a mask and bit shifting. */
 
 import { bytesToHex } from '@xrplf/isomorphic/utils'
-import BigNumber from 'bignumber.js'
 import { decodeAccountID } from 'ripple-address-codec'
+
+import BigNumber from '../bignumber'
 
 import hashLedger, {
   hashLedgerHeader,

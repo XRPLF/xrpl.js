@@ -1,7 +1,6 @@
-import BigNumber from 'bignumber.js'
-
 import { type Client } from '..'
 import { XrplError } from '../errors'
+import BigNumber from '../utils/bignumber'
 
 const NUM_DECIMAL_PLACES = 6
 const BASE_10 = 10

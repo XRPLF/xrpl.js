@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+* Use a copy of the bignumber.js `BigNumber` class (`BigNumber.clone()`) with its own `EXPONENTIAL_AT` setting for IOU amounts. Loading the package no longer changes the global bignumber.js configuration, and an application's `BigNumber.config()` no longer changes how amounts are written, for example `0.00000001` as `1e-8`. ([#3653](https://github.com/XRPLF/xrpl.js/issues/3653))
+
 ## 3.0.0 (2026-12-16)
 
 ### BREAKING CHANGES

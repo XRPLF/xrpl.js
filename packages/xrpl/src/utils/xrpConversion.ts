@@ -1,6 +1,8 @@
-import BigNumber from 'bignumber.js'
+import type BigNumberJS from 'bignumber.js'
 
 import { ValidationError } from '../errors'
+
+import BigNumber from './bignumber'
 
 const DROPS_PER_XRP = 1000000.0
 const MAX_FRACTION_LENGTH = 6
@@ -23,7 +25,7 @@ const MAX_XRP_DROPS = new BigNumber('1e17')
  * @throws When drops amount is invalid.
  * @category Utilities
  */
-export function dropsToXrp(dropsToConvert: BigNumber.Value): string {
+export function dropsToXrp(dropsToConvert: BigNumberJS.Value): string {
   /*
    * Converting to BigNumber and then back to string should remove any
    * decimal point followed by zeros, e.g. '1.00'.
@@ -76,7 +78,7 @@ export function dropsToXrp(dropsToConvert: BigNumber.Value): string {
  * @throws When amount in xrp is invalid.
  * @category Utilities
  */
-export function xrpToDrops(xrpToConvert: BigNumber.Value): string {
+export function xrpToDrops(xrpToConvert: BigNumberJS.Value): string {
   // Important: specify base BASE_TEN to avoid exponential notation, e.g. '1e-7'.
   let xrp: string
   try {
@@ -127,7 +129,7 @@ export function xrpToDrops(xrpToConvert: BigNumber.Value): string {
  * @returns Claim amount in drops.
  * @throws ValidationError when the amount is not a valid XRP claim amount.
  */
-export function claimXrpToDrops(xrpAmount: BigNumber.Value): string {
+export function claimXrpToDrops(xrpAmount: BigNumberJS.Value): string {
   const drops = xrpToDrops(xrpAmount)
   const dropsBN = new BigNumber(drops)
   if (dropsBN.isNegative() || dropsBN.isGreaterThan(MAX_XRP_DROPS)) {

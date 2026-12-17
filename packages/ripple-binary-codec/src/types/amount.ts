@@ -3,7 +3,7 @@ import { BinaryParser } from '../serdes/binary-parser'
 import { AccountID } from './account-id'
 import { Currency } from './currency'
 import { JsonObject, SerializedType } from './serialized-type'
-import BigNumber from 'bignumber.js'
+import BigNumber from '../bignumber'
 import { bytesToHex, concat, hexToBytes } from '@xrplf/isomorphic/utils'
 import { readUInt32BE, writeUInt32BE } from '../utils'
 import { Hash192 } from './hash-192'
@@ -19,16 +19,6 @@ const MIN_XRP = new BigNumber('1e-6')
 const mask = BigInt(0x00000000ffffffff)
 // Largest valid MPT amount: INT64_MAX (2^63 - 1)
 const MAX_MPT = new BigNumber('9223372036854775807')
-
-/**
- * BigNumber configuration for Amount IOUs
- */
-BigNumber.config({
-  EXPONENTIAL_AT: [
-    MIN_IOU_EXPONENT - MAX_IOU_PRECISION,
-    MAX_IOU_EXPONENT + MAX_IOU_PRECISION,
-  ],
-})
 
 interface AmountObjectIOU extends JsonObject {
   value: string

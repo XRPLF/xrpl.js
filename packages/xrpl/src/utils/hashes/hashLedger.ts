@@ -4,7 +4,6 @@
    bitwise operators for and-ing numbers with a mask and bit shifting. */
 
 import { bytesToHex } from '@xrplf/isomorphic/utils'
-import BigNumber from 'bignumber.js'
 import { decode, encode } from 'ripple-binary-codec'
 
 import { ValidationError, XrplError } from '../../errors'
@@ -14,6 +13,7 @@ import { LedgerVersionMap } from '../../models/ledger/Ledger'
 import { Transaction, TransactionMetadata } from '../../models/transactions'
 import { GlobalFlags } from '../../models/transactions/common'
 import { hasFlag } from '../../models/utils'
+import BigNumber from '../bignumber'
 
 import HashPrefix from './HashPrefix'
 import sha512Half from './sha512Half'
