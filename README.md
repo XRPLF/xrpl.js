@@ -67,7 +67,7 @@ In TypeScript, transaction types such as `TrustSet` and `Payment` are types only
 import { Client, type TrustSet } from "xrpl";
 ```
 
-A plain `import { TrustSet } from "xrpl"` compiles with `tsc`, but fails with `Named export 'TrustSet' not found` when Node.js runs the `.ts` file directly. Turn on [`verbatimModuleSyntax`](https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax) in `tsconfig.json` to have `tsc` catch it.
+A plain `import { TrustSet } from "xrpl"` compiles with `tsc`, but fails with `Named export 'TrustSet' not found` when Node.js runs the `.ts` file directly. In an ES module project, turn on [`verbatimModuleSyntax`](https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax) in `tsconfig.json` to have `tsc` catch it. Don't use it when TypeScript compiles to CommonJS: it then rejects every `import` statement.
 
 For a more in-depth example, you can copy/forking this Code Sandbox template!
 <br>https://codesandbox.io/s/xrpl-intro-pxgdjr?file=/src/App.js
