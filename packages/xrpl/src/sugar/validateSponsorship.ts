@@ -1,5 +1,3 @@
-import BigNumber from 'bignumber.js'
-
 import type { Client } from '../client'
 import { XrplError } from '../errors'
 import type Sponsorship from '../models/ledger/Sponsorship'
@@ -7,6 +5,7 @@ import { SponsorshipFlags } from '../models/ledger/Sponsorship'
 import type { LedgerEntryRequest } from '../models/methods/ledgerEntry'
 import type { Transaction } from '../models/transactions'
 import { SponsorFlags } from '../models/transactions/common'
+import BigNumber from '../utils/bignumber'
 
 /**
  * Validation result for a pre-funded sponsorship.

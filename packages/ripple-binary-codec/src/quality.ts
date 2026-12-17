@@ -1,5 +1,5 @@
 import { coreTypes } from './types'
-import BigNumber from 'bignumber.js'
+import BigNumber from './bignumber'
 import { bytesToHex, hexToBytes } from '@xrplf/isomorphic/utils'
 
 /**

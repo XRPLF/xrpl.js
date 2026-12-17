@@ -4,6 +4,10 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ## Unreleased
 
+### Fixed
+* xrpl.js now uses its own copy of the bignumber.js `BigNumber` class (`BigNumber.clone()`), so an application's `BigNumber.config()` no longer changes the results of functions such as `xrpToDrops`, `dropsToXrp` and `percentToTransferRate`. For example, with `DECIMAL_PLACES: 2`, `dropsToXrp('1')` returned `'0'` and `xrpToDrops('1.234567')` returned `'1230000'`. ([#3653](https://github.com/XRPLF/xrpl.js/issues/3653))
+* Importing xrpl.js no longer changes the global bignumber.js configuration. Before, ripple-binary-codec set `EXPONENTIAL_AT` to `[-112, 96]` on the shared class, so an application's own `BigNumber` values were written without exponential notation in that range. Applications that depended on this need to set `EXPONENTIAL_AT` themselves.
+
 ## 6.0.0 (2026-12-16)
 
 ### BREAKING CHANGES

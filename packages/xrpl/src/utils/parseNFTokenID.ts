@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-magic-numbers -- Doing hex string parsing. */
 import { hexToBytes } from '@xrplf/isomorphic/utils'
-import BigNumber from 'bignumber.js'
 import { encodeAccountID } from 'ripple-address-codec'
 
 import { XrplError } from '../errors'
+
+import BigNumber from './bignumber'
 
 /**
  * An issuer may issue several NFTs with the same taxon; to ensure that NFTs are

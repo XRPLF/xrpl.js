@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions -- required here */
 /* eslint-disable max-lines -- lots of helper functions needed for autofill */
-import BigNumber from 'bignumber.js'
 import { xAddressToClassicAddress, isValidXAddress } from 'ripple-address-codec'
 
 import { type Client } from '..'
@@ -15,6 +14,7 @@ import { Batch, Payment, Transaction } from '../models/transactions'
 import { Account, areAddressesEqual } from '../models/transactions/common'
 import { convertTxFlagsToNumber } from '../models/utils/flags'
 import { xrpToDrops } from '../utils'
+import BigNumber from '../utils/bignumber'
 
 import getFeeXrp from './getFeeXrp'
 

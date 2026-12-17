@@ -1,4 +1,3 @@
-import BigNumber from 'bignumber.js'
 import { decode } from 'ripple-binary-codec'
 
 import type {
@@ -23,6 +22,7 @@ import { BaseRequest, BaseResponse } from '../models/methods/baseMethod'
 import { PaymentFlags, Transaction, isMPTAmount } from '../models/transactions'
 import type { TransactionMetadata } from '../models/transactions/metadata'
 import { isFlagEnabled } from '../models/utils'
+import BigNumber from '../utils/bignumber'
 
 const WARN_PARTIAL_PAYMENT_CODE = 2001
 

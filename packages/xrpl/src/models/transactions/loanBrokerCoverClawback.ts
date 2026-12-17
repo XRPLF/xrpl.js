@@ -1,6 +1,5 @@
-import BigNumber from 'bignumber.js'
-
 import { ValidationError } from '../../errors'
+import BigNumber from '../../utils/bignumber'
 import { IssuedCurrencyAmount, MPTAmount } from '../common'
 
 import {

@@ -1,5 +1,3 @@
-import BigNumber from 'bignumber.js'
-
 import type { Client } from '../client'
 import { ValidationError } from '../errors'
 import { LedgerIndex } from '../models/common'
@@ -9,6 +7,7 @@ import {
   BookOfferCurrency,
   BookOffersRequest,
 } from '../models/methods/bookOffers'
+import BigNumber from '../utils/bignumber'
 
 const DEFAULT_LIMIT = 20
 

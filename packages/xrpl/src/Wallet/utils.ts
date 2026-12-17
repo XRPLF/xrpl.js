@@ -1,5 +1,4 @@
 import { bytesToHex } from '@xrplf/isomorphic/utils'
-import BigNumber from 'bignumber.js'
 import {
   decodeAccountID,
   isValidXAddress,
@@ -21,6 +20,7 @@ import { ValidationError } from '../errors'
 import { Transaction } from '../models'
 import { areAddressesEqual } from '../models/transactions/common'
 import { convertTxFlagsToNumber } from '../models/utils/flags'
+import BigNumber from '../utils/bignumber'
 
 /**
  * If presented in binary form, the Signers array must be sorted based on
