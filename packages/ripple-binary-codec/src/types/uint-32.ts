@@ -2,6 +2,9 @@ import { UInt } from './uint'
 import { BinaryParser } from '../serdes/binary-parser'
 import { readUInt32BE, writeUInt32BE } from '../utils'
 
+// Matches what xrpld accepts for a UInt32 given as a JSON string.
+const DECIMAL_REGEX = /^\+?\d+$/
+
 /**
  * Derived UInt class for serializing/deserializing 32 bit UInt
  */
@@ -20,9 +23,10 @@ class UInt32 extends UInt {
   }
 
   /**
-   * Construct a UInt32 object from a number
+   * Construct a UInt32 object from a number or a base-10 string
    *
-   * @param val UInt32 object or number
+   * @param val UInt32 object, number, or string of decimal digits (an optional
+   * leading `+` is allowed, as in xrpld)
    */
   static from<T extends UInt32 | number | string>(val: T): UInt32 {
     if (val instanceof UInt32) {
@@ -32,7 +36,11 @@ class UInt32 extends UInt {
     const buf = new Uint8Array(UInt32.width)
 
     if (typeof val === 'string') {
-      const num = Number.parseInt(val)
+      if (!DECIMAL_REGEX.test(val)) {
+        throw new Error(`Cannot construct UInt32 from given value: "${val}"`)
+      }
+      const num = Number(val)
+      UInt32.checkUintRange(num, 0, 0xffffffff)
       writeUInt32BE(buf, num, 0)
       return new UInt32(buf)
     }
