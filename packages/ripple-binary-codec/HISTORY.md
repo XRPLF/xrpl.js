@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+* Encoding or decoding `Permissions` (a `DelegateSet` transaction or a `Delegate` ledger entry) with definitions passed to `new XrplDefinitions(...)`, for example from `server_definitions`, no longer throws. It used to work only with the built-in definitions.
+
 ## 3.0.0 (2026-12-16)
 
 ### BREAKING CHANGES
