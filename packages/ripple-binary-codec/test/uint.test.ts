@@ -268,19 +268,19 @@ describe('UInt decimal validation', () => {
   describe('UInt32', () => {
     it('should throw error when passed a decimal number', () => {
       expect(() => UInt32.from(1000.5)).toThrow(
-        new Error('Cannot construct UInt32 from given value'),
+        new Error('Cannot construct UInt32 from given value: "1000.5"'),
       )
     })
 
     it('should throw error when passed a negative decimal', () => {
       expect(() => UInt32.from(-1000.5)).toThrow(
-        new Error('Cannot construct UInt32 from given value'),
+        new Error('Cannot construct UInt32 from given value: "-1000.5"'),
       )
     })
 
     it('should throw error when passed a small decimal', () => {
       expect(() => UInt32.from(0.0001)).toThrow(
-        new Error('Cannot construct UInt32 from given value'),
+        new Error('Cannot construct UInt32 from given value: "0.0001"'),
       )
     })
 
