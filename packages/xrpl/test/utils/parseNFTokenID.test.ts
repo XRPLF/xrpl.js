@@ -54,4 +54,12 @@ describe('parseNFTokenID', function () {
       parseNFTokenID('ABCD')
     })
   })
+
+  it('fail when given 64-char non-hex NFTokenID', function () {
+    assert.throws(() => {
+      parseNFTokenID(
+        'ZZZZ0539C35B55AA096BA6D87A6E6C965A6534150DC56E5E12C5D09E0000000C',
+      )
+    })
+  })
 })
