@@ -76,6 +76,12 @@ export default function parseNFTokenID(nftokenID: string): {
     , but expected a token with length ${expectedLength}`)
   }
 
+  if (!/^[0-9A-Fa-f]{64}$/.test(nftokenID)) {
+    throw new XrplError(
+      `Attempting to parse a non-hexadecimal nftokenID: ${nftokenID}`,
+    )
+  }
+
   const scrambledTaxon = new BigNumber(
     nftokenID.substring(48, 56),
     16,
