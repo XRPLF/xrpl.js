@@ -187,6 +187,67 @@ describe('encode and decode using new types as a parameter', function () {
     expect(decoded).toEqual(tx)
   })
 
+  it('can encode and decode Permissions with custom definitions', function () {
+    const customDefs = new XrplDefinitions(normalDefinitionsJson)
+
+    const tx = {
+      Account: txJson.Account,
+      Authorize: txJson.Destination,
+      Fee: txJson.Fee,
+      Flags: 0,
+      Permissions: [
+        { Permission: { PermissionValue: 'Payment' } },
+        { Permission: { PermissionValue: 'TrustlineAuthorize' } },
+      ],
+      Sequence: 1,
+      TransactionType: 'DelegateSet',
+    }
+
+    const encoded = encode(tx, customDefs)
+    expect(encoded).toEqual(encode(tx))
+    expect(decode(encoded, customDefs)).toEqual(tx)
+  })
+
+  it('can encode and decode a Delegate ledger entry with custom definitions', function () {
+    const customDefs = new XrplDefinitions(normalDefinitionsJson)
+
+    const entry = {
+      LedgerEntryType: 'Delegate',
+      Flags: 0,
+      Account: txJson.Account,
+      Authorize: txJson.Destination,
+      Permissions: [{ Permission: { PermissionValue: 'Payment' } }],
+      OwnerNode: '0000000000000000',
+      PreviousTxnID: 'A'.repeat(64),
+      PreviousTxnLgrSeq: 1,
+    }
+
+    const encoded = encode(entry, customDefs)
+    expect(encoded).toEqual(encode(entry))
+    expect(decode(encoded, customDefs)).toEqual(entry)
+  })
+
+  it('can encode and decode a permission for a new TransactionType', function () {
+    const definitions = JSON.parse(JSON.stringify(normalDefinitionsJson))
+    definitions.TRANSACTION_TYPES['NewTestTransaction'] = 222
+    const newDefs = new XrplDefinitions(definitions)
+
+    const tx = {
+      Account: txJson.Account,
+      Authorize: txJson.Destination,
+      Fee: txJson.Fee,
+      Flags: 0,
+      Permissions: [{ Permission: { PermissionValue: 'NewTestTransaction' } }],
+      Sequence: 1,
+      TransactionType: 'DelegateSet',
+    }
+    expect(() => encode(tx)).toThrow()
+
+    const encoded = encode(tx, newDefs)
+    expect(() => decode(encoded)).toThrow()
+    expect(decode(encoded, newDefs)).toEqual(tx)
+  })
+
   it('encodes and decodes a negative FeeAmountDelta (SignedAmount) via the field name', function () {
     // Regression test: definitions.json used to carry two "FeeAmountDelta"
     // FIELDS entries (one typed "Amount", one typed "SignedAmount"), and
