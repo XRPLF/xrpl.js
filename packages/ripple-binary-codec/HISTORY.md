@@ -5,6 +5,8 @@
 ### Fixed
 * `UInt32.from` now throws on a string that is not a base-10 integer from 0 to 4294967295, matching xrpld. Before, it parsed the string with `parseInt` and truncated the result to 32 bits, so `encode()` turned `"4294967297"` into 1, `"1e3"` and `"1.9"` into 1, `"0x10"` into 16 and `"-1"` into 4294967295. Decimal strings in range, with an optional leading `+`, encode as before.
 * The out-of-range error for `UInt8`, `UInt16` and `UInt32` now names the type (for example `Invalid UInt32: ...`) where it said `Invalid Function: ...`.
+* Encoding or decoding `Permissions` (a `DelegateSet` transaction or a `Delegate` ledger entry) with definitions passed to `new XrplDefinitions(...)`, for example from `server_definitions`, no longer throws. It used to work only with the built-in definitions.
+
 
 ## 3.0.0 (2026-12-16)
 
