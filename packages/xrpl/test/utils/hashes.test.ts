@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 
 import { assert } from 'chai'
-import { encode } from 'ripple-binary-codec'
+import { decode, encode } from 'ripple-binary-codec'
 
 import {
   EnableAmendment,
@@ -199,6 +199,35 @@ describe('Hashes', function () {
 
     assertResultMatch(
       hashSignedTx(encode(fixtures.tx.OfferCreateSell.result)),
+      expected_hash,
+    )
+  })
+
+  it('Hash a signed transaction blob independent of field order', function () {
+    // https://livenet.xrpl.org/transactions/0DA1520891862ACB451388F782C7DA1DE2CA68B731C4B1760CD164A0EF3C757E
+    const canonicalBlob =
+      '120000220000000024067115F42E20E92CD6201B06821C4E6140000000073CEC' +
+      '17684000000000000BB87321024144E4CA41CF16F8D15ACF9259257CD85E8C68' +
+      'CE5023D8546BAB434E29066ACE74473045022100AD248EC340A5AD08780505A1' +
+      '8611E851ECBC9293573712205871FE7A1883A8CA02205E58F462F795B1C28E7E' +
+      '2CC36D0124D80224D6B3644F0E530E855E71D431B72B81145AAF2E9A25545966' +
+      '4C12DCFEFA96F5C62B5EEBC083146394F318A3BD906A79C796C4C0DFCBF51386' +
+      '251A'
+    const reorderedBlob =
+      '83146394F318A3BD906A79C796C4C0DFCBF51386251A81145AAF2E9A25545966' +
+      '4C12DCFEFA96F5C62B5EEBC074473045022100AD248EC340A5AD08780505A186' +
+      '11E851ECBC9293573712205871FE7A1883A8CA02205E58F462F795B1C28E7E2C' +
+      'C36D0124D80224D6B3644F0E530E855E71D431B72B7321024144E4CA41CF16F8' +
+      'D15ACF9259257CD85E8C68CE5023D8546BAB434E29066ACE684000000000000B' +
+      'B86140000000073CEC17201B06821C4E2E20E92CD624067115F4220000000012' +
+      '0000'
+    const expected_hash =
+      '0DA1520891862ACB451388F782C7DA1DE2CA68B731C4B1760CD164A0EF3C757E'
+
+    assertResultMatch(hashSignedTx(canonicalBlob), expected_hash)
+    assertResultMatch(hashSignedTx(reorderedBlob), expected_hash)
+    assertResultMatch(
+      hashSignedTx(decode(reorderedBlob) as unknown as Transaction),
       expected_hash,
     )
   })

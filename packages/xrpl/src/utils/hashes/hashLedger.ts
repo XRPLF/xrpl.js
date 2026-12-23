@@ -75,9 +75,11 @@ export function hashSignedTx(tx: Transaction | string): string {
   let txBlob: string
   let txObject: Transaction
   if (typeof tx === 'string') {
-    txBlob = tx
     /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Required until updated in binary codec. */
     txObject = decode(tx) as unknown as Transaction
+    // Re-encode so the hash is derived from canonical bytes, matching the id
+    // the ledger assigns, regardless of the field order of the input blob.
+    txBlob = encode(txObject)
   } else {
     txBlob = encode(tx)
     txObject = tx

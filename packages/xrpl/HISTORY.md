@@ -4,6 +4,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ## Unreleased
 
+### Fixed
+* `hashSignedTx` now derives the transaction id from the canonical encoding of a signed blob string, so it matches the id xrpld assigns regardless of the field order of the input bytes. `submitAndWait`, which tracks finalization by this id, is correct for such a blob as a result.
+
 ## 6.0.0 (2026-12-16)
 
 ### BREAKING CHANGES
