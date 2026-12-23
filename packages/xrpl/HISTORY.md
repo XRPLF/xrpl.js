@@ -4,6 +4,9 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ## Unreleased
 
+### Fixed
+* Validate AMM deposit and withdrawal mode flags and field combinations before submission, and add the optional AMM deposit trading fee.
+
 ## 6.0.0 (2026-12-16)
 
 ### BREAKING CHANGES

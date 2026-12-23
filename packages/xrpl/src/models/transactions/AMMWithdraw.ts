@@ -1,6 +1,8 @@
-import { ValidationError } from '../../errors'
-import { Amount, Currency, IssuedCurrencyAmount } from '../common'
+import type { Amount, Currency, IssuedCurrencyAmount } from '../common'
+// eslint-disable-next-line import/no-cycle -- shared flag conversion follows MPTokenIssuanceSet
+import { convertTxFlagsToNumber } from '../utils/flags'
 
+import { validateAMMMode } from './AMMValidation'
 import {
   BaseTransaction,
   GlobalFlagsInterface,
@@ -11,6 +13,7 @@ import {
   validateOptionalField,
   validateRequiredField,
 } from './common'
+import type { Transaction } from './transaction'
 
 /**
  * Enum representing values for AMMWithdrawFlags Transaction Flags.
@@ -82,6 +85,7 @@ export interface AMMWithdraw extends BaseTransaction {
  * @param tx - An AMMWithdraw Transaction.
  * @throws When the AMMWithdraw is Malformed.
  */
+// eslint-disable-next-line max-lines-per-function -- keep the mode rules beside the validator
 export function validateAMMWithdraw(tx: Record<string, unknown>): void {
   validateBaseTransaction(tx)
 
@@ -89,14 +93,57 @@ export function validateAMMWithdraw(tx: Record<string, unknown>): void {
 
   validateRequiredField(tx, 'Asset2', isIssuedCurrency)
 
-  if (tx.Amount2 != null && tx.Amount == null) {
-    throw new ValidationError('AMMWithdraw: must set Amount with Amount2')
-  } else if (tx.EPrice != null && tx.Amount == null) {
-    throw new ValidationError('AMMWithdraw: must set Amount with EPrice')
-  }
-
   validateOptionalField(tx, 'LPTokenIn', isIssuedCurrencyAmount)
   validateOptionalField(tx, 'Amount', isAmount)
   validateOptionalField(tx, 'Amount2', isAmount)
   validateOptionalField(tx, 'EPrice', isAmount)
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- validated transaction record
+  const flags = convertTxFlagsToNumber(tx as Transaction)
+  validateAMMMode(tx, flags, {
+    modes: [
+      {
+        name: 'tfLPToken',
+        flag: AMMWithdrawFlags.tfLPToken,
+        required: ['LPTokenIn'],
+        allowed: ['LPTokenIn'],
+      },
+      {
+        name: 'tfWithdrawAll',
+        flag: AMMWithdrawFlags.tfWithdrawAll,
+        required: [],
+        allowed: [],
+      },
+      {
+        name: 'tfOneAssetWithdrawAll',
+        flag: AMMWithdrawFlags.tfOneAssetWithdrawAll,
+        required: ['Amount'],
+        allowed: ['Amount'],
+      },
+      {
+        name: 'tfSingleAsset',
+        flag: AMMWithdrawFlags.tfSingleAsset,
+        required: ['Amount'],
+        allowed: ['Amount'],
+      },
+      {
+        name: 'tfTwoAsset',
+        flag: AMMWithdrawFlags.tfTwoAsset,
+        required: ['Amount', 'Amount2'],
+        allowed: ['Amount', 'Amount2'],
+      },
+      {
+        name: 'tfOneAssetLPToken',
+        flag: AMMWithdrawFlags.tfOneAssetLPToken,
+        required: ['Amount', 'LPTokenIn'],
+        allowed: ['Amount', 'LPTokenIn'],
+      },
+      {
+        name: 'tfLimitLPToken',
+        flag: AMMWithdrawFlags.tfLimitLPToken,
+        required: ['Amount', 'EPrice'],
+        allowed: ['Amount', 'EPrice'],
+      },
+    ],
+    fields: ['Amount', 'Amount2', 'EPrice', 'LPTokenIn'],
+  })
 }
