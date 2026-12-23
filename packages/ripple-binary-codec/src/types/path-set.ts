@@ -228,10 +228,16 @@ class Path extends SerializedType {
    *
    * @param value Path or array of HopObjects to construct a Path
    * @returns the Path
+   * @throws Error if the path has no hops.
    */
   static from(value: Path | Array<HopObject>): Path {
     if (value instanceof Path) {
       return value
+    }
+
+    if (value.length === 0) {
+      // rippled rejects a separator or end byte that does not follow a hop.
+      throw new Error('A path must contain at least one hop')
     }
 
     const bytes: Array<Uint8Array> = []
@@ -289,6 +295,7 @@ class PathSet extends SerializedType {
    *
    * @param value A PathSet or Array of Array of HopObjects
    * @returns the PathSet constructed from value
+   * @throws Error if the PathSet has no paths, or any of its paths has no hops.
    */
   static from<T extends PathSet | Array<Array<HopObject>>>(value: T): PathSet {
     if (value instanceof PathSet) {
@@ -296,6 +303,10 @@ class PathSet extends SerializedType {
     }
 
     if (isPathSet(value)) {
+      if (value.length === 0) {
+        throw new Error('A PathSet must contain at least one path')
+      }
+
       const bytes: Array<Uint8Array> = []
 
       value.forEach((path: Array<HopObject>) => {

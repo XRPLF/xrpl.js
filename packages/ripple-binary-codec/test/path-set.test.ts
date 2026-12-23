@@ -122,4 +122,30 @@ describe('PathSet / Hop', () => {
       ),
     )
   })
+
+  it('rejects an empty PathSet', () => {
+    expect(() => encode(baseTx({ Paths: [] }))).toThrow(
+      new Error('A PathSet must contain at least one path'),
+    )
+  })
+
+  it.each([
+    ['only', [[]]],
+    ['first', [[], [{ account: HOP_ISSUER }]]],
+    ['last', [[{ account: HOP_ISSUER }], []]],
+  ])('rejects a PathSet whose %s path is empty', (_position, paths) => {
+    expect(() => encode(baseTx({ Paths: paths }))).toThrow(
+      new Error('A path must contain at least one hop'),
+    )
+  })
+
+  it('round-trips a PathSet with several paths', () => {
+    const paths = [
+      [{ account: HOP_ISSUER }, { account: ACCOUNT }],
+      [{ currency: 'USD', issuer: HOP_ISSUER }],
+    ]
+    const decoded = decode(encode(baseTx({ Paths: paths })))
+
+    expect(decoded.Paths).toEqual(paths)
+  })
 })
