@@ -129,14 +129,17 @@ describe('PathSet / Hop', () => {
     )
   })
 
-  it.each([
-    ['only', [[]]],
-    ['first', [[], [{ account: HOP_ISSUER }]]],
-    ['last', [[{ account: HOP_ISSUER }], []]],
-  ])('rejects a PathSet whose %s path is empty', (_position, paths) => {
-    expect(() => encode(baseTx({ Paths: paths }))).toThrow(
-      new Error('A path must contain at least one hop'),
-    )
+  // The browser tests run in Jasmine, which has no `it.each`.
+  Object.entries({
+    only: [[]],
+    first: [[], [{ account: HOP_ISSUER }]],
+    last: [[{ account: HOP_ISSUER }], []],
+  }).forEach(([position, paths]) => {
+    it(`rejects a PathSet whose ${position} path is empty`, () => {
+      expect(() => encode(baseTx({ Paths: paths }))).toThrow(
+        new Error('A path must contain at least one hop'),
+      )
+    })
   })
 
   it('round-trips a PathSet with several paths', () => {

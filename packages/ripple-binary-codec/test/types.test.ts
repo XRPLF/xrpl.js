@@ -20,10 +20,13 @@ describe('SerializedType implementations', () => {
     it(`${name} instances have toJSON`, () => {
       expect(new Value().toJSON).not.toBe(undefined)
     })
-    it(`${name}.from(json).toJSON() == json`, () => {
-      const newJSON = new Value().toJSON()
-      expect(Value.from(newJSON).toJSON()).toEqual(newJSON)
-    })
+    // An empty PathSet is not valid, see path-set.test.ts.
+    if (name !== 'PathSet') {
+      it(`${name}.from(json).toJSON() == json`, () => {
+        const newJSON = new Value().toJSON()
+        expect(Value.from(newJSON).toJSON()).toEqual(newJSON)
+      })
+    }
     it(`${name} extends SerializedType mixin`, () => {
       const obj = new Value()
       expect(obj).toBeInstanceOf(SerializedType)
