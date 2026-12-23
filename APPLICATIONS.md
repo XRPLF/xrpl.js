@@ -90,6 +90,10 @@ Warning: Use at your own risk.
 
   Users can use the GemWallet (non-custodial) web extension to interact with the XRPL from their browser. The documentation is available at [https://gemwallet.app/](https://gemwallet.app/docs/user-guide/introduction).
 
+- **[Ondex](https://ondex.money/)**
+
+  A self-custodial XRP Ledger wallet for iOS, Android, and Chrome. Its [XRPL Connect adapter](https://github.com/ondexlabs/ondex-xrpl-connect) uses `xrpl.js` to decode signed transactions and verify their hashes.
+
 - **[XUMM](https://xumm.app/)**
 
   Users can use the xumm application to track their accounts, balances and transactions. The true power of xumm is the platform available for developers.
