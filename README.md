@@ -61,6 +61,14 @@ async function main() {
 main();
 ```
 
+In TypeScript, transaction types such as `TrustSet` and `Payment` are types only, so import them with `import type`:
+
+```ts
+import { Client, type TrustSet } from "xrpl";
+```
+
+A plain `import { TrustSet } from "xrpl"` compiles with `tsc`, but fails with `Named export 'TrustSet' not found` when Node.js runs the `.ts` file directly. In an ES module project, turn on [`verbatimModuleSyntax`](https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax) in `tsconfig.json` to have `tsc` catch it. Don't use it when TypeScript compiles to CommonJS: it then rejects `import { Client } from "xrpl"` and every other ES import of a value.
+
 For a more in-depth example, you can copy/forking this Code Sandbox template!
 <br>https://codesandbox.io/s/xrpl-intro-pxgdjr?file=/src/App.js
 
