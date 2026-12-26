@@ -306,6 +306,8 @@ jobs:
           exit-code: 0
           output: vuln-report.txt
           severity: CRITICAL,HIGH
+          # This job builds the release tarballs, so it restores no caches.
+          cache: false
 
       # One upload per run. The SBOM covers the whole repo, so it is labelled
       # with the release branch rather than one package's version.
