@@ -35,6 +35,12 @@ describe('utils', function () {
     expect(() => hexToBytes('hello')).toThrow(new Error('Invalid hex string'))
   })
 
+  it('hexToBytes - odd number of characters', () => {
+    const error = new Error('Invalid hex string: odd number of characters')
+    expect(() => hexToBytes('A')).toThrow(error)
+    expect(() => hexToBytes('ABC')).toThrow(error)
+  })
+
   it('bytesToHex - 010203', () => {
     expect(bytesToHex([1, 2, 3])).toEqual('010203')
   })
@@ -44,7 +50,7 @@ describe('utils', function () {
   })
 
   it('hexToString - deadbeef+infinity symbol (HEX ASCII)', () => {
-    expect(hexToString('646561646265656658D', 'ascii')).toEqual('deadbeefX')
+    expect(hexToString('646561646265656658', 'ascii')).toEqual('deadbeefX')
   })
 
   it('hexToString - deadbeef+infinity symbol (HEX)', () => {
@@ -53,6 +59,12 @@ describe('utils', function () {
 
   it('hexToString - bad hex', () => {
     expect(() => hexToString('hello')).toThrow(new Error('Invalid hex string'))
+  })
+
+  it('hexToString - odd number of characters', () => {
+    expect(() => hexToString('414')).toThrow(
+      new Error('Invalid hex string: odd number of characters'),
+    )
   })
 
   it('stringToHex - deadbeef+infinity symbol (utf8)', () => {

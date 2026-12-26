@@ -17,9 +17,9 @@ describe('Hash128', function () {
     expect(h1.toJSON()).toBe('')
   })
   it('can be compared against another', function () {
-    const h1 = Hash128.from('100000000000000000000000000000000')
-    const h2 = Hash128.from('200000000000000000000000000000000')
-    const h3 = Hash128.from('000000000000000000000000000000003')
+    const h1 = Hash128.from('10000000000000000000000000000000')
+    const h2 = Hash128.from('20000000000000000000000000000000')
+    const h3 = Hash128.from('00000000000000000000000000000003')
     expect(h1.lt(h2)).toBe(true)
     expect(h3.lt(h2)).toBe(true)
     expect(h2.gt(h1)).toBe(true)
@@ -32,11 +32,16 @@ describe('Hash128', function () {
     expect(h1.eq(h2)).toBe(false)
   })
   it('throws when constructed from invalid hash length', () => {
-    expect(() => Hash128.from('1000000000000000000000000000000')).toThrow(
+    expect(() => Hash128.from('100000000000000000000000000000')).toThrow(
       new Error('Invalid Hash length 15'),
     )
-    expect(() => Hash128.from('10000000000000000000000000000000000')).toThrow(
+    expect(() => Hash128.from('1000000000000000000000000000000000')).toThrow(
       new Error('Invalid Hash length 17'),
+    )
+  })
+  it('throws when constructed from an odd number of hex characters', () => {
+    expect(() => Hash128.from('100000000000000000000000000000000')).toThrow(
+      new Error('Invalid hex string: odd number of characters'),
     )
   })
 
@@ -96,7 +101,7 @@ describe('Hash192', function () {
 
   it('throws when constructed from invalid hash length', () => {
     expect(() =>
-      Hash192.from('10000000000000000000000000000000000000000000000'),
+      Hash192.from('1000000000000000000000000000000000000000000000'),
     ).toThrow(new Error('Invalid Hash length 23'))
     expect(() =>
       Hash192.from('10000000000000000000000000000000000000000000000000'),

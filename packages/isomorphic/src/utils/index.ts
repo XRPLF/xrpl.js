@@ -68,6 +68,10 @@ export const hexToBytes: typeof HexToBytesFn = (hex) => {
   if (!HEX_REGEX.test(hex)) {
     throw new Error('Invalid hex string')
   }
+  // Buffer.from silently drops the last character of an odd-length hex string.
+  if (hex.length % 2 !== 0) {
+    throw new Error('Invalid hex string: odd number of characters')
+  }
   return toUint8Array(Buffer.from(hex, 'hex'))
 }
 
