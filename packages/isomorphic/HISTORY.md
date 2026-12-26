@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+* `hexToBytes` and `hexToString` now throw on a hex string with an odd number of characters. They previously dropped the last character, so `hexToBytes('ABC')` returned the single byte `0xAB`.
+
 ## 2.0.0 (2026-12-16)
 
 ### BREAKING CHANGES
