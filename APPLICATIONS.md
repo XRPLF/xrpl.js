@@ -78,6 +78,10 @@ Warning: Use at your own risk.
 
 ## Wallets and wallet tools
 
+- **[XORA](https://xora.finance/)**
+
+  Custodial XRP and multi-asset crypto account (web and Telegram Mini App) using `xrpl.js` for XRPL deposits, destination-tag routing, withdrawals, and daily variable yield.
+
 - **[Joey Wallet](https://joeywallet.xyz)**
 
   Joey Wallet is a secure, self-custody cryptocurrency wallet and gateway to Web3 decentralized applications (dApps) on the XRP Ledger (XRPL). Documentation and integration details are located at [https://docs.joeywallet.xyz/](https://docs.joeywallet.xyz).
