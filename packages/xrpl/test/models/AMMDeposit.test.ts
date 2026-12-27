@@ -311,6 +311,22 @@ describe('AMMDeposit', function () {
       }
     })
 
+    it.each([
+      AMMDepositFlags.tfSingleAsset + 0.5,
+      0x100000000 + AMMDepositFlags.tfSingleAsset,
+      -0x100000000 + AMMDepositFlags.tfSingleAsset,
+      -1,
+      0x100000000,
+      NaN,
+      Infinity,
+      -Infinity,
+    ])('rejects numeric flags outside the UInt32 range: %s', (Flags) => {
+      assertInvalid(
+        { ...deposit, Flags, Amount: '1000' },
+        'AMMDeposit: Flags must be an unsigned 32-bit integer',
+      )
+    })
+
     it.each([1, 0x80000001, 0xc0000001])(
       'rejects unsupported numeric flag bits with mask %s',
       (mask) => {

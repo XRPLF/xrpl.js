@@ -3,6 +3,7 @@ import { ValidationError } from '../../errors'
 import { GlobalFlags } from './common'
 
 const FULLY_CANONICAL_SIGNATURE_FLAG = 0x80000000
+const MAX_UINT32 = 0xffffffff
 
 interface Mode {
   name: string
@@ -33,6 +34,11 @@ export function validateAMMMode(
   { modes, fields }: ModeRules,
 ): void {
   const transactionType = String(tx.TransactionType)
+  if (!Number.isInteger(flags) || flags < 0 || flags > MAX_UINT32) {
+    throw new ValidationError(
+      `${transactionType}: Flags must be an unsigned 32-bit integer`,
+    )
+  }
   const allowedFlags = modes.reduce(
     // eslint-disable-next-line no-bitwise -- transaction flags are a bit mask
     (mask, mode) => mask | mode.flag,

@@ -284,6 +284,22 @@ describe('AMMWithdraw', function () {
       }
     })
 
+    it.each([
+      AMMWithdrawFlags.tfSingleAsset + 0.5,
+      0x100000000 + AMMWithdrawFlags.tfSingleAsset,
+      -0x100000000 + AMMWithdrawFlags.tfSingleAsset,
+      -1,
+      0x100000000,
+      NaN,
+      Infinity,
+      -Infinity,
+    ])('rejects numeric flags outside the UInt32 range: %s', (Flags) => {
+      assertInvalid(
+        { ...withdraw, Flags, Amount: '1000' },
+        'AMMWithdraw: Flags must be an unsigned 32-bit integer',
+      )
+    })
+
     it.each([1, 0x80000001, 0xc0000001])(
       'rejects unsupported numeric flag bits with mask %s',
       (mask) => {
