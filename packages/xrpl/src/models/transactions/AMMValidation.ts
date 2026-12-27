@@ -19,21 +19,18 @@ interface ModeRules {
 }
 
 /**
- * Validate the mode flag and the fields allowed by that mode.
+ * Validate the numeric range and supported bits of AMM flags.
  *
- * @param tx - The transaction to validate.
+ * @param transactionType - The transaction type used in validation errors.
  * @param flags - The transaction flags converted to a number.
- * @param rules - The permitted modes and ordered mode-specific fields.
- * @param rules.modes - The permitted mode rules.
- * @param rules.fields - All mode-specific fields in error-reporting order.
- * @throws When the mode or its fields are invalid.
+ * @param modes - The permitted AMM modes.
+ * @throws When the flags are out of range or contain unsupported bits.
  */
-export function validateAMMMode(
-  tx: Record<string, unknown>,
+function validateAMMFlags(
+  transactionType: string,
   flags: number,
-  { modes, fields }: ModeRules,
+  modes: Mode[],
 ): void {
-  const transactionType = String(tx.TransactionType)
   if (!Number.isInteger(flags) || flags < 0 || flags > MAX_UINT32) {
     throw new ValidationError(
       `${transactionType}: Flags must be an unsigned 32-bit integer`,
@@ -49,6 +46,25 @@ export function validateAMMMode(
   if ((flags & ~allowedFlags) !== 0) {
     throw new ValidationError(`${transactionType}: unsupported flag bits`)
   }
+}
+
+/**
+ * Validate the mode flag and the fields allowed by that mode.
+ *
+ * @param tx - The transaction to validate.
+ * @param flags - The transaction flags converted to a number.
+ * @param rules - The permitted modes and ordered mode-specific fields.
+ * @param rules.modes - The permitted mode rules.
+ * @param rules.fields - All mode-specific fields in error-reporting order.
+ * @throws When the mode or its fields are invalid.
+ */
+export function validateAMMMode(
+  tx: Record<string, unknown>,
+  flags: number,
+  { modes, fields }: ModeRules,
+): void {
+  const transactionType = String(tx.TransactionType)
+  validateAMMFlags(transactionType, flags, modes)
   // eslint-disable-next-line no-bitwise -- transaction flags are a bit mask
   const selected = modes.filter((mode) => (flags & mode.flag) !== 0)
   if (selected.length !== 1) {
