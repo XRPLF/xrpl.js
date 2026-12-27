@@ -5,6 +5,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 ## Unreleased
 
 ### Fixed
+* Validate AMM deposit and withdrawal mode flags and field combinations before submission, and add the optional AMM deposit trading fee.
 * `import { ECDSA } from 'xrpl'` now works in ES modules. It used to fail with `Named export 'ECDSA' not found`.
 
 ## 6.0.0 (2026-12-16)
