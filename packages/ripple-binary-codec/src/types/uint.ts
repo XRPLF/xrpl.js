@@ -51,7 +51,7 @@ abstract class UInt extends Comparable<UInt | number> {
   static checkUintRange(val: number, min: number, max: number): void {
     if (val < min || val > max) {
       throw new Error(
-        `Invalid ${this.constructor.name}: ${val} must be >= ${min} and <= ${max}`,
+        `Invalid UInt${this.width * 8}: ${val} must be >= ${min} and <= ${max}`,
       )
     }
   }
