@@ -1,5 +1,7 @@
 import { ValidationError } from '../../errors'
 
+import { GlobalFlags } from './common'
+
 interface Mode {
   name: string
   flag: number
@@ -29,6 +31,15 @@ export function validateAMMMode(
   { modes, fields }: ModeRules,
 ): void {
   const transactionType = String(tx.TransactionType)
+  const allowedFlags = modes.reduce(
+    // eslint-disable-next-line no-bitwise -- transaction flags are a bit mask
+    (mask, mode) => mask | mode.flag,
+    GlobalFlags.tfInnerBatchTxn,
+  )
+  // eslint-disable-next-line no-bitwise -- reject bits outside AMM modes and global flags
+  if ((flags & ~allowedFlags) !== 0) {
+    throw new ValidationError(`${transactionType}: unsupported flag bits`)
+  }
   // eslint-disable-next-line no-bitwise -- transaction flags are a bit mask
   const selected = modes.filter((mode) => (flags & mode.flag) !== 0)
   if (selected.length !== 1) {

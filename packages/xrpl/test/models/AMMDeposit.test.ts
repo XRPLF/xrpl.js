@@ -311,6 +311,25 @@ describe('AMMDeposit', function () {
       }
     })
 
+    it('rejects unsupported numeric flag bits', () => {
+      assertInvalid(
+        {
+          ...deposit,
+          Flags: AMMDepositFlags.tfSingleAsset | 1,
+          Amount: '1000',
+        },
+        'AMMDeposit: unsupported flag bits',
+      )
+    })
+
+    it('accepts a numeric mode with the supported global flag', () => {
+      assertValid({
+        ...deposit,
+        Flags: AMMDepositFlags.tfSingleAsset | 0x40000000,
+        Amount: '1000',
+      })
+    })
+
     it('rejects an unknown object flag', () => {
       assertInvalid(
         { ...deposit, Flags: { tfSingleAsset: true, tfUnknown: true } },
