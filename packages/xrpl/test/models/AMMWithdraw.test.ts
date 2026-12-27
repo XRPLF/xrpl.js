@@ -284,16 +284,30 @@ describe('AMMWithdraw', function () {
       }
     })
 
-    it('rejects unsupported numeric flag bits', () => {
-      assertInvalid(
-        {
+    it.each([1, 0x80000001, 0xc0000001])(
+      'rejects unsupported numeric flag bits with mask %s',
+      (mask) => {
+        assertInvalid(
+          {
+            ...withdraw,
+            Flags: (AMMWithdrawFlags.tfSingleAsset | mask) >>> 0,
+            Amount: '1000',
+          },
+          'AMMWithdraw: unsupported flag bits',
+        )
+      },
+    )
+
+    it.each([0x80000000, 0xc0000000])(
+      'accepts the legacy universal flag with mask %s',
+      (mask) => {
+        assertValid({
           ...withdraw,
-          Flags: AMMWithdrawFlags.tfSingleAsset | 1,
+          Flags: (AMMWithdrawFlags.tfSingleAsset | mask) >>> 0,
           Amount: '1000',
-        },
-        'AMMWithdraw: unsupported flag bits',
-      )
-    })
+        })
+      },
+    )
 
     it('accepts a numeric mode with the supported global flag', () => {
       assertValid({

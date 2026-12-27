@@ -2,6 +2,8 @@ import { ValidationError } from '../../errors'
 
 import { GlobalFlags } from './common'
 
+const FULLY_CANONICAL_SIGNATURE_FLAG = 0x80000000
+
 interface Mode {
   name: string
   flag: number
@@ -34,7 +36,8 @@ export function validateAMMMode(
   const allowedFlags = modes.reduce(
     // eslint-disable-next-line no-bitwise -- transaction flags are a bit mask
     (mask, mode) => mask | mode.flag,
-    GlobalFlags.tfInnerBatchTxn,
+    // eslint-disable-next-line no-bitwise -- include the legacy universal fully-canonical signature bit
+    GlobalFlags.tfInnerBatchTxn | FULLY_CANONICAL_SIGNATURE_FLAG,
   )
   // eslint-disable-next-line no-bitwise -- reject bits outside AMM modes and global flags
   if ((flags & ~allowedFlags) !== 0) {

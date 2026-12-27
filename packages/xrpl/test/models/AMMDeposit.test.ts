@@ -311,16 +311,30 @@ describe('AMMDeposit', function () {
       }
     })
 
-    it('rejects unsupported numeric flag bits', () => {
-      assertInvalid(
-        {
+    it.each([1, 0x80000001, 0xc0000001])(
+      'rejects unsupported numeric flag bits with mask %s',
+      (mask) => {
+        assertInvalid(
+          {
+            ...deposit,
+            Flags: (AMMDepositFlags.tfSingleAsset | mask) >>> 0,
+            Amount: '1000',
+          },
+          'AMMDeposit: unsupported flag bits',
+        )
+      },
+    )
+
+    it.each([0x80000000, 0xc0000000])(
+      'accepts the legacy universal flag with mask %s',
+      (mask) => {
+        assertValid({
           ...deposit,
-          Flags: AMMDepositFlags.tfSingleAsset | 1,
+          Flags: (AMMDepositFlags.tfSingleAsset | mask) >>> 0,
           Amount: '1000',
-        },
-        'AMMDeposit: unsupported flag bits',
-      )
-    })
+        })
+      },
+    )
 
     it('accepts a numeric mode with the supported global flag', () => {
       assertValid({
