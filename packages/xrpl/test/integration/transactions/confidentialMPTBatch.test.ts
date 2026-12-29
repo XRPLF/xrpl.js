@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js'
 import { assert } from 'chai'
 
 import { type Batch, type Client, type Wallet } from '../../../src'
@@ -501,7 +502,10 @@ describe('confidential/prepareConfidentialBatch (integration)', function () {
       // ...and so did the plain XRP Payment (carol +1 XRP) in the same atomic
       // Batch, proving regular and confidential inners interleave and sequence.
       const carolAfter = await client.getXrpBalance(carol.classicAddress)
-      assert.strictEqual(carolAfter.minus(carolBefore).toString(), '1')
+      assert.strictEqual(
+        new BigNumber(carolAfter).minus(carolBefore).toString(),
+        '1',
+      )
     },
     TIMEOUT,
   )

@@ -90,9 +90,6 @@ class XrplDefinitionsBase {
       .filter(([_key, value]) => value >= 0)
       .map(([key, _value]) => key)
 
-    this.dataTypes = {} // Filled in via associateTypes
-    this.associateTypes(types)
-
     this.granularPermissions = {
       TrustlineAuthorize: 65537,
       TrustlineFreeze: 65538,
@@ -122,6 +119,10 @@ class XrplDefinitionsBase {
       combinedPermissions,
       DELEGATABLE_PERMISSIONS_WIDTH,
     )
+
+    // Last, so PermissionValue gets the delegatablePermissions lookup
+    this.dataTypes = {} // Filled in via associateTypes
+    this.associateTypes(types)
   }
 
   /**

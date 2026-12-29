@@ -14,6 +14,7 @@ import { UInt64 } from './uint-64'
 
 const OBJECT_END_MARKER_BYTE = Uint8Array.from([0xe1])
 const OBJECT_END_MARKER = 'ObjectEndMarker'
+const ARRAY_END_MARKER = 'ArrayEndMarker'
 const ST_OBJECT = 'STObject'
 const DESTINATION = 'Destination'
 const ACCOUNT = 'Account'
@@ -55,6 +56,23 @@ function checkForDuplicateTags(obj1: JsonObject, obj2: JsonObject): void {
 }
 
 /**
+ * Validate a field read from a serialized object, as rippled does
+ *
+ * @param field Field that was just read
+ * @param seen Names of the fields already read from the same object
+ * @throws On an array end marker, or a field already in the object
+ */
+function checkObjectField(field: FieldInstance, seen: Set<string>): void {
+  if (field.name === ARRAY_END_MARKER) {
+    throw new Error('Encountered an array end marker inside an object.')
+  }
+  if (seen.has(field.name)) {
+    throw new Error(`Duplicate field detected: ${field.name}`)
+  }
+  seen.add(field.name)
+}
+
+/**
  * Class for Serializing/Deserializing objects
  */
 class STObject extends SerializedType {
@@ -65,21 +83,66 @@ class STObject extends SerializedType {
    * @returns A STObject object
    */
   static fromParser(parser: BinaryParser): STObject {
+    return STObject.readObject(parser)
+  }
+
+  /**
+   * Construct a STObject from a BinaryParser holding a top-level object, such
+   * as a transaction, which has no end marker and must use every byte
+   *
+   * @param parser BinaryParser to read STObject from
+   * @returns A STObject object
+   */
+  static fromTopLevelParser(parser: BinaryParser): STObject {
+    return STObject.readObject(parser, 'top')
+  }
+
+  /**
+   * Construct a STObject nested in another object or array, which must end
+   * with an object end marker
+   *
+   * @param parser BinaryParser to read STObject from
+   * @returns A STObject object
+   */
+  static fromNestedParser(parser: BinaryParser): STObject {
+    return STObject.readObject(parser, 'nested')
+  }
+
+  private static readObject(
+    parser: BinaryParser,
+    level: 'any' | 'top' | 'nested' = 'any',
+  ): STObject {
     const list: BytesList = new BytesList()
     const bytes: BinarySerializer = new BinarySerializer(list)
+    const seen = new Set<string>()
+    let reachedEnd = false
 
     while (!parser.end()) {
       const field = parser.readField()
       if (field.name === OBJECT_END_MARKER) {
+        if (level === 'top') {
+          throw new Error(
+            'Encountered an object end marker at the top level of an object.',
+          )
+        }
+        reachedEnd = true
         break
       }
+      checkObjectField(field, seen)
 
-      const associatedValue = parser.readFieldValue(field)
+      const associatedValue =
+        field.type.name === ST_OBJECT
+          ? STObject.fromNestedParser(parser)
+          : parser.readFieldValue(field)
 
       bytes.writeFieldAndValue(field, associatedValue)
       if (field.type.name === ST_OBJECT) {
         bytes.put(OBJECT_END_MARKER_BYTE)
       }
+    }
+
+    if (level === 'nested' && !reachedEnd) {
+      throw new Error('Missing end-of-object marker.')
     }
 
     return new STObject(list.toBytes())
@@ -187,12 +250,14 @@ class STObject extends SerializedType {
   toJSON(definitions?: XrplDefinitionsBase): JsonObject {
     const objectParser = new BinaryParser(this.toString(), definitions)
     const accumulator = {}
+    const seen = new Set<string>()
 
     while (!objectParser.end()) {
       const field = objectParser.readField()
       if (field.name === OBJECT_END_MARKER) {
-        break
+        throw new Error('Encountered an object end marker inside an object.')
       }
+      checkObjectField(field, seen)
 
       accumulator[field.name] = objectParser
         .readFieldValue(field)

@@ -9,7 +9,7 @@ export {
   SponsorshipValidationResult,
 } from './sugar/validateSponsorship'
 
-export { default as ECDSA } from './ECDSA'
+export { ECDSA } from './ECDSA'
 
 export * from './errors'
 

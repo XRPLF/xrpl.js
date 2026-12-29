@@ -2,9 +2,20 @@
 
 ## Unreleased
 
+### Fixed
+* `UInt32.from` now throws on a string that is not a base-10 integer from 0 to 4294967295, matching xrpld. Before, it parsed the string with `parseInt` and truncated the result to 32 bits, so `encode()` turned `"4294967297"` into 1, `"1e3"` and `"1.9"` into 1, `"0x10"` into 16 and `"-1"` into 4294967295. Decimal strings in range, with an optional leading `+`, encode as before.
+* The out-of-range error for `UInt8`, `UInt16` and `UInt32` now names the type (for example `Invalid UInt32: ...`) where it said `Invalid Function: ...`.
+* Encoding or decoding `Permissions` (a `DelegateSet` transaction or a `Delegate` ledger entry) with definitions passed to `new XrplDefinitions(...)`, for example from `server_definitions`, no longer throws. It used to work only with the built-in definitions.
+
+
+## 3.0.0 (2026-12-16)
+
 ### BREAKING CHANGES
 * Drop support for Node.js 18 and 20. Node.js 20 reached end-of-life on April 30, 2026. The package now requires Node.js 22.12.0 or later.
 * Remove the `XChainBridge` type and the XChain transactions, ledger entries and fields from the definitions, which xrpld removed ([XRPLF/rippled#8255](https://github.com/XRPLF/rippled/pull/8255)). Encoding or decoding an XChain transaction now throws. A private network that enabled XChainBridge on xrpld 3.5.0 or older should stay on `ripple-binary-codec` 2.x.
+
+### Fixed
+* `decode()` now throws on a blob that rippled rejects: an object end marker at the top level or bytes after it, a field that appears twice in the same object, an array end marker inside an object, an array element that is not an object, or an array or nested object that ends before its end marker.
 
 ## 2.11.1 (2026-12-02)
 

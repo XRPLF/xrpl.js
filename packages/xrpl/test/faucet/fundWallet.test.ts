@@ -32,7 +32,7 @@ async function generate_faucet_wallet_and_fund_again(
   })
 
   assert.strictEqual(
-    dropsToXrp(info.result.account_data.Balance).toNumber(),
+    Number(dropsToXrp(info.result.account_data.Balance)),
     balance,
   )
 
@@ -49,7 +49,7 @@ async function generate_faucet_wallet_and_fund_again(
 
   assert(newBalance > balance)
   assert.strictEqual(
-    dropsToXrp(afterSent.result.account_data.Balance).toNumber(),
+    Number(dropsToXrp(afterSent.result.account_data.Balance)),
     newBalance,
   )
 
@@ -109,7 +109,7 @@ describe('fundWallet', function () {
         account: wallet.classicAddress,
       })
       assert.strictEqual(
-        dropsToXrp(info.result.account_data.Balance).toNumber(),
+        Number(dropsToXrp(info.result.account_data.Balance)),
         balance,
       )
       await api.disconnect()

@@ -187,7 +187,7 @@ This should make it easier to work with the numbers. Because the max size of XRP
 
 Please note that `xrpToDrops`, which was commonly used to set the amount of XRP that is in a transaction is UNCHANGED as an `Amount` type in a `Transaction` needs a `string` input.
 
-**Update:** a `number` cannot hold every drop above 2^33 XRP, so a later major release changed `dropsToXrp` and `Client.getXrpBalance` to return a `BigNumber`. See [`packages/xrpl/HISTORY.md`](packages/xrpl/HISTORY.md) for how to migrate.
+**Update:** a `number` cannot hold every drop above 2^33 XRP, so xrpl.js 6.0 changed `dropsToXrp` and `Client.getXrpBalance` back to returning a decimal `string`, matching `xrpToDrops`. See [`packages/xrpl/HISTORY.md`](packages/xrpl/HISTORY.md) for how to migrate.
 
 **Before**
 ```ts
@@ -197,11 +197,11 @@ const total: number = balance + dropsToXrp(fee)
 
 **After**
 ```ts
-const balance = await client.getXrpBalance(address)
-const total = balance.plus(dropsToXrp(fee))
-total.toString() // exact decimal string, e.g. '922.913243'
-total.toNumber() // JavaScript number; loses drops above 2^33 XRP
-balance.lt(dropsToXrp(fee)) // compare with .lt()/.isEqualTo(), not < or ===
+import BigNumber from 'bignumber.js' // or another decimal library
+
+const balance = await client.getXrpBalance(address) // e.g. '922.913243'
+const total = new BigNumber(balance).plus(dropsToXrp(fee))
+// Don't use +, < or > on the strings: '1' + '2' is '12'
 ```
 
 ### 5. `xrpl-secret-numbers` has been moved into the mono-repo as `@xrplf/secret-numbers`

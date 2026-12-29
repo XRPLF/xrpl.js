@@ -1,6 +1,6 @@
 {
   "name": "ripple-address-codec",
-  "version": "5.0.1",
+  "version": "6.0.0",
   "description": "encodes/decodes base58 encoded XRP Ledger identifiers",
   "files": [
     "dist/*",
@@ -11,7 +11,7 @@
   "license": "ISC",
   "dependencies": {
     "@scure/base": "^2.0.0",
-    "@xrplf/isomorphic": "^1.0.2"
+    "@xrplf/isomorphic": "^2.0.0"
   },
   "keywords": [
     "ripple",

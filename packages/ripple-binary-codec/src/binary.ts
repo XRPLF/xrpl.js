@@ -43,8 +43,7 @@ const makeParser = (
 const readJSON = (
   parser: BinaryParser,
   definitions: XrplDefinitionsBase = DEFAULT_DEFINITIONS,
-): JsonObject =>
-  (parser.readType(coreTypes.STObject) as STObject).toJSON(definitions)
+): JsonObject => STObject.fromTopLevelParser(parser).toJSON(definitions)
 
 /**
  * Parse a hex-string into its JSON interpretation

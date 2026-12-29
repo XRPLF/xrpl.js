@@ -268,19 +268,19 @@ describe('UInt decimal validation', () => {
   describe('UInt32', () => {
     it('should throw error when passed a decimal number', () => {
       expect(() => UInt32.from(1000.5)).toThrow(
-        new Error('Cannot construct UInt32 from given value'),
+        new Error('Cannot construct UInt32 from given value: "1000.5"'),
       )
     })
 
     it('should throw error when passed a negative decimal', () => {
       expect(() => UInt32.from(-1000.5)).toThrow(
-        new Error('Cannot construct UInt32 from given value'),
+        new Error('Cannot construct UInt32 from given value: "-1000.5"'),
       )
     })
 
     it('should throw error when passed a small decimal', () => {
       expect(() => UInt32.from(0.0001)).toThrow(
-        new Error('Cannot construct UInt32 from given value'),
+        new Error('Cannot construct UInt32 from given value: "0.0001"'),
       )
     })
 
@@ -288,6 +288,76 @@ describe('UInt decimal validation', () => {
       expect(() => UInt32.from(0)).not.toThrow()
       expect(() => UInt32.from(100000)).not.toThrow()
       expect(() => UInt32.from(4294967295)).not.toThrow()
+    })
+
+    it('should accept base-10 strings in range, as xrpld does', () => {
+      expect(UInt32.from('0').valueOf()).toBe(0)
+      expect(UInt32.from('7').valueOf()).toBe(7)
+      expect(UInt32.from('4294967295').valueOf()).toBe(4294967295)
+      expect(UInt32.from('+5').valueOf()).toBe(5)
+      expect(UInt32.from('0005').valueOf()).toBe(5)
+    })
+
+    it('should throw on strings that are out of range', () => {
+      for (const val of [
+        '4294967296',
+        '4294967297',
+        '99999999999999999999999',
+        '9'.repeat(400),
+      ]) {
+        expect(() => UInt32.from(val)).toThrow(
+          new Error(
+            `Invalid UInt32: ${Number(val)} must be >= 0 and <= 4294967295`,
+          ),
+        )
+      }
+    })
+
+    it('should name the type in the range error, even when minified', () => {
+      expect(() => UInt8.from(256)).toThrow(
+        new Error('Invalid UInt8: 256 must be >= 0 and <= 255'),
+      )
+      expect(() => UInt16.from(65536)).toThrow(
+        new Error('Invalid UInt16: 65536 must be >= 0 and <= 65535'),
+      )
+      expect(() => UInt32.from(4294967296)).toThrow(
+        new Error('Invalid UInt32: 4294967296 must be >= 0 and <= 4294967295'),
+      )
+    })
+
+    it('should throw on strings that are not plain decimal integers', () => {
+      for (const val of [
+        '',
+        '+',
+        '-1',
+        '-0',
+        '1e3',
+        '1.9',
+        '1.0',
+        '0x10',
+        ' 1',
+        '1 ',
+        'abc',
+        'NaN',
+        'Infinity',
+        '++1',
+      ]) {
+        expect(() => UInt32.from(val)).toThrow(
+          new Error(`Cannot construct UInt32 from given value: "${val}"`),
+        )
+      }
+    })
+
+    it('should not encode a wrapped value for a string field', () => {
+      const tx = {
+        TransactionType: 'EscrowFinish',
+        Account: 'rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn',
+        Owner: 'rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn',
+        OfferSequence: '4294967297',
+      }
+      expect(() => encode(tx)).toThrow(
+        new Error('Invalid UInt32: 4294967297 must be >= 0 and <= 4294967295'),
+      )
     })
   })
 
