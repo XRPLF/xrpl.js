@@ -6,6 +6,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ### Fixed
 * `import { ECDSA } from 'xrpl'` now works in ES modules. It used to fail with `Named export 'ECDSA' not found`.
+* `submitAndWait` (via `waitForFinalTransactionOutcome`) no longer throws a `LastLedgerSequence` expiry error for a transaction that was validated at or before its `LastLedgerSequence` but only observed after the latest validated ledger had passed it. The transaction is now looked up before expiry is declared.
 
 ## 6.0.0 (2026-12-16)
 
