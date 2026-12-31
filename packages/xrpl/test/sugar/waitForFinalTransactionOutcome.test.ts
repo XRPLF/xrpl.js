@@ -76,7 +76,7 @@ describe('waitForFinalTransactionOutcome', () => {
     expect(txCalls()).toBe(3)
   })
 
-  it('returns identical output for identical validated evidence (tec failure not rewritten)', async () => {
+  it('preserves identical validated tec evidence before and after LastLedgerSequence', async () => {
     const evidence = {
       result: {
         validated: true,
@@ -90,12 +90,12 @@ describe('waitForFinalTransactionOutcome', () => {
       'tesSUCCESS',
     )
     const second = await waitForFinalTransactionOutcome(
-      stubClient([90], [evidence]).client,
+      stubClient([101], [evidence]).client,
       'H',
       100,
       'tesSUCCESS',
     )
-    expect(first).toStrictEqual(second)
-    expect(first.result.meta).toStrictEqual(evidence.result.meta)
+    expect(first).toStrictEqual(evidence)
+    expect(second).toStrictEqual(evidence)
   })
 })

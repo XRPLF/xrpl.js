@@ -6,6 +6,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ### Fixed
 * `import { ECDSA } from 'xrpl'` now works in ES modules. It used to fail with `Named export 'ECDSA' not found`.
+* `submitAndWait` (via `waitForFinalTransactionOutcome`) no longer throws a `LastLedgerSequence` expiry error for a transaction that was validated at or before its `LastLedgerSequence` but only observed after the latest validated ledger had passed it. The transaction is now looked up before expiry is declared.
 
 ## 6.0.0 (2026-12-16)
 
@@ -23,9 +24,6 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
   Migration:
   - Delete code that uses these types. No public network ever enabled XChainBridge, so no transaction there needs it.
   - On a private network that enabled XChainBridge on xrpld 3.5.0 or older, stay on `xrpl` 5.x, which still supports it.
-
-### Fixed
-* `submitAndWait` (via `waitForFinalTransactionOutcome`) no longer throws a `LastLedgerSequence` expiry error for a transaction that was validated at or before its `LastLedgerSequence` but only observed after the latest validated ledger had passed it. The transaction is now looked up before expiry is declared.
 
 ### Added
 * Add 16 request types for `ledger_entry`, one per lookup field (for example `LedgerEntryAccountRootRequest`, `LedgerEntryEscrowRequest` and `LedgerEntryOfferRequest`). When a request matches one of them, `client.request` now returns a `ledger_entry` response whose `node` is the matching ledger entry type (for example `AccountRoot`), so it no longer needs a cast.
