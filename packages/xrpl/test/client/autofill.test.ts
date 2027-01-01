@@ -230,6 +230,48 @@ describe('client.autofill', function () {
     )
   })
 
+  it('rejects a DestinationTag of 0 that does not match the tag of the Destination X-address', async function () {
+    const tx: Payment = {
+      TransactionType: 'Payment',
+      Account: 'rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf',
+      Amount: '1234',
+      // r3kmLJN5D28dHuH8vZNUZpMC43pEHpaocV with tag 5
+      Destination: 'X7tFPvjMH7nDxP8nTGkeeggcUpCZj8wTyS2wPWmRmR4T6uj',
+      DestinationTag: 0,
+      Fee,
+      Sequence,
+      LastLedgerSequence,
+    }
+
+    await assertRejects(
+      testContext.client.autofill(tx),
+      ValidationError,
+      'The DestinationTag, if present, must match the tag of the Destination X-address',
+    )
+  })
+
+  it('accepts a DestinationTag of 0 that matches the tag of the Destination X-address', async function () {
+    const tx: Payment = {
+      TransactionType: 'Payment',
+      Account: 'rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf',
+      Amount: '1234',
+      // r3kmLJN5D28dHuH8vZNUZpMC43pEHpaocV with tag 0
+      Destination: 'X7tFPvjMH7nDxP8nTGkeeggcUpCZj8w4Wpvpt1co2ZUW7wa',
+      DestinationTag: 0,
+      Fee,
+      Sequence,
+      LastLedgerSequence,
+    }
+
+    const txResult = await testContext.client.autofill(tx)
+
+    assert.strictEqual(
+      txResult.Destination,
+      'r3kmLJN5D28dHuH8vZNUZpMC43pEHpaocV',
+    )
+    assert.strictEqual(txResult.DestinationTag, 0)
+  })
+
   it('converts Sponsee X-address to classic address in SponsorshipSet', async function () {
     const tx: SponsorshipSet = {
       TransactionType: 'SponsorshipSet',

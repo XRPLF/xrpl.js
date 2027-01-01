@@ -6,6 +6,7 @@ Subscribe to [the **xrpl-announce** mailing list](https://groups.google.com/g/xr
 
 ### Fixed
 * `import { ECDSA } from 'xrpl'` now works in ES modules. It used to fail with `Named export 'ECDSA' not found`.
+* `autofill` now throws a `ValidationError` when a `SourceTag` or `DestinationTag` of `0` doesn't match the tag of the X-address. Before, it replaced the `0` with the tag of the X-address.
 
 ## 6.0.0 (2026-12-16)
 
