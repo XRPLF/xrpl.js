@@ -19,7 +19,7 @@
     "test": "test"
   },
   "dependencies": {
-    "@noble/curves": "^2.2.0",
+    "@noble/curves": "^2.5.2",
     "@xrplf/isomorphic": "^2.0.0",
     "ripple-address-codec": "^6.0.0"
   },

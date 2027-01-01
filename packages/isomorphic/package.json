@@ -28,9 +28,9 @@
     "test": "test"
   },
   "dependencies": {
-    "@noble/hashes": "^2.2.0",
+    "@noble/hashes": "^2.5.1",
     "eventemitter3": "5.0.4",
-    "ws": "^8.22.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^18.18.38",
