@@ -55,7 +55,7 @@
     "source-map-loader": "^5.0.0",
     "source-map-support": "^0.5.16",
     "ts-jest": "^29.4.14",
-    "ts-loader": "^9.6.2",
+    "ts-loader": "^10.0.1",
     "ts-node": "^10.2.1",
     "typescript": "^5.1.6",
     "typescript-eslint": "^8.70.1",
